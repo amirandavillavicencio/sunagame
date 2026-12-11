@@ -12,14 +12,30 @@ import kotlin.math.sin
 internal object SunaExplorationFrames {
     const val CELL = 160
     const val COLUMNS = 8
+    private const val LATERAL_CELL = 400
     const val ORIGIN_X = 80
     const val ORIGIN_Y = 124
     const val PIXELS_PER_TILE = 96f
 
-    data class Frame(val cell: Int, val lampX: Int, val lampY: Int) {
-        val sourceX get() = cell % COLUMNS * CELL
-        val sourceY get() = cell / COLUMNS * CELL
+    data class Frame(
+        val cell: Int,
+        val lampX: Float,
+        val lampY: Float,
+        val nativeLateral: Boolean = false,
+        val mirrored: Boolean = false
+    ) {
+        val sourceSize get() = if (nativeLateral) LATERAL_CELL else CELL
+        private val columns get() = if (nativeLateral) 4 else COLUMNS
+        val sourceX get() = cell % columns * sourceSize
+        val sourceY get() = cell / columns * sourceSize
     }
+
+    private val lateralSockets = arrayOf(
+        102.20f to 53.00f, 102.00f to 54.00f, 103.00f to 54.00f, 110.80f to 55.00f,
+        108.20f to 57.20f, 105.00f to 55.00f, 96.80f to 55.00f, 106.00f to 54.00f,
+        106.80f to 54.00f, 108.00f to 54.00f, 102.80f to 54.00f, 104.00f to 54.00f,
+        102.00f to 54.00f, 101.80f to 53.00f, 99.20f to 51.80f, 96.00f to 54.00f
+    )
 
     private val side = arrayOf(
         102 to 53, 102 to 54, 103 to 54, 111 to 55,
@@ -51,9 +67,12 @@ internal object SunaExplorationFrames {
             val angle = beamAngle(animation, facing)
             val direction = Direction8.fromVector(cos(angle), sin(angle)) ?: facing
             val frontward = animation.previousDirection.unitY >= 0f && facing.unitY >= 0f
-            if (frontward && index == 1) return sideFrame(13, animation.previousDirection.unitX < 0f)
-            if (frontward && index == 2 && animation.previousDirection.unitY == 0f && facing.unitY == 0f) {
-                return sideFrame(15, facing.unitX < 0f)
+            val lateralTurn = isLateral(animation.previousDirection) && isLateral(facing)
+            if (frontward && index == 1) {
+                return sideFrame(13, animation.previousDirection.unitX < 0f, native = lateralTurn)
+            }
+            if (frontward && index == 2 && lateralTurn) {
+                return sideFrame(15, facing.unitX < 0f, native = true)
             }
             if (frontward && index == 2 && direction.unitX != 0f) return sideFrame(14, direction.unitX < 0f)
             return idleFrame(direction)
@@ -77,7 +96,7 @@ internal object SunaExplorationFrames {
             MovementAnimMode.STOP_WALK -> stop[index.coerceIn(stop.indices)]
             MovementAnimMode.TURN -> 0
         }
-        return sideFrame(pose, facing.unitX < 0f)
+        return sideFrame(pose, facing.unitX < 0f, native = isLateral(facing))
     }
 
     fun beamAngle(animation: CharacterAnimationState, facing: Direction8): Float {
@@ -99,16 +118,24 @@ internal object SunaExplorationFrames {
     private fun idleFrame(direction: Direction8): Frame = when (direction) {
         Direction8.NORTH -> axialFrame(0, backView = true)
         Direction8.SOUTH -> axialFrame(0, backView = false)
-        else -> sideFrame(0, direction.unitX < 0f)
+        else -> sideFrame(0, direction.unitX < 0f, native = isLateral(direction))
     }
 
-    private fun sideFrame(index: Int, mirrored: Boolean): Frame {
+    private fun isLateral(direction: Direction8): Boolean =
+        direction == Direction8.EAST || direction == Direction8.WEST
+
+    private fun sideFrame(index: Int, mirrored: Boolean, native: Boolean = false): Frame {
+        if (native) {
+            val (x, y) = lateralSockets[index]
+            return Frame(index, if (mirrored) CELL - x else x, y, nativeLateral = true, mirrored = mirrored)
+        }
         val (x, y) = side[index]
-        return if (mirrored) Frame(16 + index, CELL - x, y) else Frame(index, x, y)
+        return if (mirrored) Frame(16 + index, (CELL - x).toFloat(), y.toFloat())
+        else Frame(index, x.toFloat(), y.toFloat())
     }
 
     private fun axialFrame(index: Int, backView: Boolean): Frame {
         val (x, y) = if (backView) back[index] else front[index]
-        return Frame((if (backView) 44 else 32) + index, x, y)
+        return Frame((if (backView) 44 else 32) + index, x.toFloat(), y.toFloat())
     }
 }

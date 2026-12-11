@@ -95,6 +95,58 @@ class SunaMotionComparisonCaptureTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-mdpi")
+    fun captureNativeLateralSequence() {
+        val outputPath = System.getenv("SUNA_LATERAL_CAPTURE") ?: return
+        val out = File(outputPath).apply { mkdirs() }
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val world = ExplorationWorldLoader.loadWorldFromAssets(app.assets)
+        val scene = world.scenes.getValue(world.startSceneId).copy(
+            cameraVisibleTilesY = 6f,
+            enemies = emptyList()
+        )
+        val engine = ExplorationEngine(scene)
+        assertTrue(engine.restorePosition(2.55f, 8.65f, Direction8.EAST, viewportAspectRatio = 16f / 9f))
+        val state = mutableStateOf(engine.state)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            SunaDetectiveTheme {
+                val atlas = ImageBitmap.imageResource(R.drawable.suna_exploration_atlas)
+                val lateralAtlas = ImageBitmap.imageResource(R.drawable.suna_exploration_lateral)
+                ComposeCanvas(Modifier.fillMaxSize()) {
+                    renderExplorationWorld(state.value, atlas, lateralAtlas)
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(64L)
+
+        val track = File(out, "track.csv")
+        track.bufferedWriter().use { positions ->
+            repeat(140) { frame ->
+                if (frame == 77 || frame == 117) engine.toggleFlashlight()
+                val input = when (frame) {
+                    in 15..54 -> 1f
+                    in 55..95 -> -1f
+                    in 110..124 -> 0.6f
+                    else -> 0f
+                }
+                repeat(3) { engine.step(input, 0f, 1f / 60f, viewportAspectRatio = 16f / 9f) }
+                state.value = engine.state
+                composeRule.mainClock.advanceTimeBy(32L)
+                Shadows.shadowOf(composeRule.activity.mainLooper).idle()
+                saveDecorViewFrame(File(out, "frame_%03d.png".format(frame)))
+                val rendered = state.value
+                val footX = rendered.playerPosition.x - rendered.animation.frameTravel.x
+                val footY = rendered.playerPosition.y - rendered.animation.frameTravel.y
+                positions.appendLine(
+                    "$footX,$footY,${rendered.cameraCenter.x},${rendered.cameraCenter.y}," +
+                        "${rendered.animation.mode},${rendered.isFlashlightOn}"
+                )
+            }
+        }
+    }
+
     private fun captureNewAfterSequence() {
         val outDir = File("/tmp/suna_motion_after_clean").apply {
             if (exists()) deleteRecursively()
@@ -322,6 +374,7 @@ class SunaMotionComparisonCaptureTest {
     @Composable
     private fun LegacyExplorationCanvas(frame: LegacyFrameState) {
         val atlas = ImageBitmap.imageResource(R.drawable.suna_exploration_atlas)
+        val lateralAtlas = ImageBitmap.imageResource(R.drawable.suna_exploration_lateral)
         Box(modifier = Modifier.fillMaxSize()) {
             ComposeCanvas(modifier = Modifier.fillMaxSize()) {
                 // Render identical floor/walls/interactables/lighting but temporarily park the new sprite off-view
@@ -331,7 +384,7 @@ class SunaMotionComparisonCaptureTest {
                     isFlashlightOn = false,
                     flashlightIntensity = 0f
                 )
-                renderExplorationWorld(state = offscreenPlayerState, sunaAtlas = atlas)
+                renderExplorationWorld(state = offscreenPlayerState, sunaAtlas = atlas, sunaLateralAtlas = lateralAtlas)
 
                 val pixelsPerTile = size.height / scene.cameraVisibleTilesY.coerceAtLeast(4f)
                 val sx = size.width * 0.5f + (frame.pos.x - frame.camera.x) * pixelsPerTile

@@ -136,6 +136,7 @@ fun ExplorationViewport(
     onReturnToMenu: () -> Unit
 ) {
     val sunaAtlas = ImageBitmap.imageResource(R.drawable.suna_exploration_atlas)
+    val sunaLateralAtlas = ImageBitmap.imageResource(R.drawable.suna_exploration_lateral)
     var renderState by remember(explorationResetEpoch) { mutableStateOf(initialExplorationState) }
     var aspectRatio by remember { mutableFloatStateOf(16f / 9f) }
 
@@ -187,6 +188,7 @@ fun ExplorationViewport(
             renderExplorationWorld(
                 state = renderState,
                 sunaAtlas = sunaAtlas,
+                sunaLateralAtlas = sunaLateralAtlas,
                 unlockedDoorIds = investigationState.unlockedDoorIds,
                 solvedPuzzleIds = investigationState.solvedPuzzleIds
             )

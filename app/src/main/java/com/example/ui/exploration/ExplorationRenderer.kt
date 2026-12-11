@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.IntOffset
@@ -135,6 +136,7 @@ object ExplorationRenderer {
     fun DrawScope.renderExplorationWorld(
         state: ExplorationState,
         sunaAtlas: ImageBitmap,
+        sunaLateralAtlas: ImageBitmap,
         unlockedDoorIds: Set<String> = emptySet(),
         solvedPuzzleIds: Set<String> = emptySet()
     ) {
@@ -387,14 +389,20 @@ object ExplorationRenderer {
         val artScale = spriteSize.toFloat() / SunaExplorationFrames.CELL
         val spriteLeft = (toScreenX(spriteWorldX) - SunaExplorationFrames.ORIGIN_X * artScale).roundToInt()
         val spriteTop = (toScreenY(spriteWorldY) - SunaExplorationFrames.ORIGIN_Y * artScale).roundToInt()
-        drawImage(
-            image = sunaAtlas,
-            srcOffset = IntOffset(frame.sourceX, frame.sourceY),
-            srcSize = IntSize(SunaExplorationFrames.CELL, SunaExplorationFrames.CELL),
-            dstOffset = IntOffset(spriteLeft, spriteTop),
-            dstSize = IntSize(spriteSize, spriteSize),
-            filterQuality = FilterQuality.Low
-        )
+        scale(
+            scaleX = if (frame.mirrored) -1f else 1f,
+            scaleY = 1f,
+            pivot = Offset(spriteLeft + spriteSize * 0.5f, spriteTop + spriteSize * 0.5f)
+        ) {
+            drawImage(
+                image = if (frame.nativeLateral) sunaLateralAtlas else sunaAtlas,
+                srcOffset = IntOffset(frame.sourceX, frame.sourceY),
+                srcSize = IntSize(frame.sourceSize, frame.sourceSize),
+                dstOffset = IntOffset(spriteLeft, spriteTop),
+                dstSize = IntSize(spriteSize, spriteSize),
+                filterQuality = FilterQuality.Low
+            )
+        }
 
         val lampPower = state.flashlightIntensity.coerceIn(0f, 1f)
         val beamAngle = SunaExplorationFrames.beamAngle(state.animation, state.facing)
