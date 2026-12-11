@@ -317,20 +317,21 @@ class ExplorationEngine(
                 else -> targetFlashlight
             }
 
-            val intent = selectPlayerLocomotion(anim, facing, inputDir)
+            val intent = selectPlayerLocomotion(anim, facing, inputDir, hitXAny || currentState.lastCollision.hitX)
             anim = intent.animation
             facing = intent.facing
 
             var remaining = subDt
             while (remaining > 0f) {
-                val duration = frameDurationFor(anim.mode)
+                val duration = frameDurationFor(anim.mode, facing)
                 val cadence = when (anim.mode) {
-                    MovementAnimMode.WALK, MovementAnimMode.START_WALK -> throttleScale
+                    MovementAnimMode.WALK, MovementAnimMode.START_WALK ->
+                        if (inputDir == facing) throttleScale else anim.gaitThrottle
                     else -> 1f
                 }.coerceAtLeast(MIN_THROTTLE_SPEED_SCALE)
                 val timeToNextFrame = (duration - anim.frameElapsedSec).coerceAtLeast(0f) / cadence
                 val slice = min(remaining, timeToNextFrame)
-                val desiredSpeed = scene.playerSpeedUnitsPerSec * CAUTIOUS_GAIT_SPEED_SCALE *
+                val desiredSpeed = scene.playerSpeedUnitsPerSec * gaitSpeedScale(facing) *
                     cadence * stepVelocityFactor(anim.mode, anim.frameIndex)
 
                 val resolved = integrateAndCollide(
@@ -353,14 +354,16 @@ class ExplorationEngine(
                 if (desiredSpeed > 0f && slice > 0f && (resolved.hitX || resolved.hitY) &&
                     hypot(movedX, movedY) < desiredSpeed * slice * 0.01f
                 ) {
+                    anim = anim.copy(frameTravel = Vec2(anim.frameTravel.x + movedX, anim.frameTravel.y + movedY))
                     break
                 }
 
                 anim = if (timeToNextFrame <= slice) {
-                    nextPlayerFrame(anim, inputDir)
+                    nextPlayerFrame(anim.copy(gaitThrottle = cadence), inputDir)
                 } else {
                     anim.copy(
                         frameElapsedSec = anim.frameElapsedSec + slice * cadence,
+                        gaitThrottle = cadence,
                         frameTravel = Vec2(anim.frameTravel.x + movedX, anim.frameTravel.y + movedY)
                     )
                 }
@@ -643,10 +646,10 @@ class ExplorationEngine(
         return dot <= SHARP_TURN_MAX_DOT // >= 90 degrees pivot
     }
 
-    private fun frameDurationFor(mode: MovementAnimMode): Float = when (mode) {
+    private fun frameDurationFor(mode: MovementAnimMode, facing: Direction8): Float = when (mode) {
         MovementAnimMode.IDLE -> IDLE_FRAME_DURATION_SEC
         MovementAnimMode.START_WALK -> START_WALK_FRAME_DURATION_SEC
-        MovementAnimMode.WALK -> WALK_FRAME_DURATION_SEC
+        MovementAnimMode.WALK -> if (isLateral(facing)) LATERAL_WALK_FRAME_DURATION_SEC else WALK_FRAME_DURATION_SEC
         MovementAnimMode.STOP_WALK -> STOP_WALK_FRAME_DURATION_SEC
         MovementAnimMode.TURN -> TURN_FRAME_DURATION_SEC
     }
@@ -683,10 +686,19 @@ class ExplorationEngine(
     private fun selectPlayerLocomotion(
         anim: CharacterAnimationState,
         facing: Direction8,
-        inputDir: Direction8?
+        inputDir: Direction8?,
+        blockedLaterally: Boolean
     ): LocomotionStepResult {
         // Complete the pivot on its original target before accepting another heading.
         if (anim.mode == MovementAnimMode.TURN || anim.mode == MovementAnimMode.STOP_WALK) {
+            return LocomotionStepResult(anim, facing)
+        }
+
+        val lateralReversal = isLateral(facing) && isLateral(inputDir) && inputDir != facing
+        // Let a lifted boot land before braking or pivoting. A wall hit must still allow immediate reversal.
+        if (isLateral(facing) && anim.mode == MovementAnimMode.WALK && anim.frameIndex % 4 >= 2 &&
+            (inputDir == null || lateralReversal) && !blockedLaterally
+        ) {
             return LocomotionStepResult(anim, facing)
         }
 
@@ -723,9 +735,13 @@ class ExplorationEngine(
             MovementAnimMode.IDLE, MovementAnimMode.WALK -> anim.mode
             MovementAnimMode.START_WALK -> MovementAnimMode.WALK
             MovementAnimMode.STOP_WALK -> MovementAnimMode.IDLE
-            MovementAnimMode.TURN -> if (inputDir == null) MovementAnimMode.IDLE else MovementAnimMode.WALK
+            MovementAnimMode.TURN -> when {
+                inputDir == null -> MovementAnimMode.IDLE
+                isLateral(anim.direction) && isLateral(anim.previousDirection) -> MovementAnimMode.START_WALK
+                else -> MovementAnimMode.WALK
+            }
         }
-        return CharacterAnimationState(mode = nextMode, direction = anim.direction)
+        return CharacterAnimationState(mode = nextMode, direction = anim.direction, gaitThrottle = anim.gaitThrottle)
     }
 
     private fun updateCamera(
@@ -787,6 +803,7 @@ class ExplorationEngine(
         const val INPUT_DEADZONE = 0.15f
         const val MIN_THROTTLE_SPEED_SCALE = 0.38f
         const val CAUTIOUS_GAIT_SPEED_SCALE = 0.40f
+        const val LATERAL_GAIT_SPEED_SCALE = 0.375f
         const val MAX_FRAME_DT_SEC = 0.1f
         const val MAX_SUBSTEP_SEC = 1f / 120f
         const val COLLISION_SKIN = 0.0005f
@@ -797,6 +814,8 @@ class ExplorationEngine(
         const val START_WALK_FRAME_DURATION_SEC = 0.075f
         const val WALK_FRAME_COUNT = 8
         const val WALK_FRAME_DURATION_SEC = 0.075f
+        // Keep speed × exposure length constant so the atlas's planted sole stays in place.
+        const val LATERAL_WALK_FRAME_DURATION_SEC = 0.080f
         const val STOP_WALK_FRAME_COUNT = 4
         const val STOP_WALK_FRAME_DURATION_SEC = 0.072f
         const val TURN_FRAME_COUNT = 4
@@ -808,5 +827,11 @@ class ExplorationEngine(
         const val CAMERA_LOOKAHEAD_DARK = 0.20f
         const val CAMERA_WEIGHT_DAMPING = 0.68f
         const val DEFAULT_ASPECT_RATIO = 16f / 9f
+
+        internal fun isLateral(direction: Direction8?): Boolean =
+            direction == Direction8.EAST || direction == Direction8.WEST
+
+        internal fun gaitSpeedScale(direction: Direction8): Float =
+            if (isLateral(direction)) LATERAL_GAIT_SPEED_SCALE else CAUTIOUS_GAIT_SPEED_SCALE
     }
 }

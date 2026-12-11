@@ -270,7 +270,8 @@ data class CharacterAnimationState(
     val frameIndex: Int = 0,
     val frameElapsedSec: Float = 0f,
     val previousDirection: Direction8 = direction,
-    val frameTravel: Vec2 = Vec2(0f, 0f)
+    val frameTravel: Vec2 = Vec2(0f, 0f),
+    val gaitThrottle: Float = 1f
 )
 
 data class CollisionFlags(

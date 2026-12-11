@@ -91,34 +91,40 @@ class ExplorationEngineTest {
             Direction8.NORTH_WEST to Vec2(-1f, -1f)
         )
 
-        val cautiousSteadySpeed = scene.playerSpeedUnitsPerSec * ExplorationEngine.CAUTIOUS_GAIT_SPEED_SCALE
-        val distances = mutableListOf<Float>()
+        val normalizedDistances = mutableListOf<Float>()
 
         testVectors.forEach { (expectedDir, stick) ->
             val engine = ExplorationEngine(scene)
             // Warm up through START_WALK / TURN so we measure steady-state WALK cadence cleanly
-            repeat(30) {
+            repeat(36) {
                 engine.step(stick.x, stick.y, 1f / 60f)
             }
             assertEquals("Facing for $expectedDir", expectedDir, engine.state.facing)
             assertEquals("Mode should settle into WALK for $expectedDir", MovementAnimMode.WALK, engine.state.animation.mode)
 
             val start = engine.state.playerPosition
-            val ticksPerCycle = 36
+            val frameDuration = if (ExplorationEngine.isLateral(expectedDir)) {
+                ExplorationEngine.LATERAL_WALK_FRAME_DURATION_SEC
+            } else {
+                ExplorationEngine.WALK_FRAME_DURATION_SEC
+            }
+            val cycleDuration = frameDuration * ExplorationEngine.WALK_FRAME_COUNT
+            val cautiousSteadySpeed = scene.playerSpeedUnitsPerSec * ExplorationEngine.gaitSpeedScale(expectedDir)
+            val ticksPerCycle = 40
             repeat(ticksPerCycle) {
-                engine.step(stick.x, stick.y, 1f / 60f)
+                engine.step(stick.x, stick.y, cycleDuration / ticksPerCycle)
             }
             val end = engine.state.playerPosition
             val dx = end.x - start.x
             val dy = end.y - start.y
             val dist = hypot(dx, dy)
-            distances.add(dist)
+            normalizedDistances.add(dist / (cautiousSteadySpeed * cycleDuration))
 
             assertEquals("Facing maintained for $expectedDir", expectedDir, engine.state.facing)
             assertEquals("Mode stays WALK for $expectedDir", MovementAnimMode.WALK, engine.state.animation.mode)
             assertEquals(
                 "Cautious travel distance for $expectedDir must match grounded gait (no diagonal boost)",
-                cautiousSteadySpeed * (ticksPerCycle / 60f),
+                cautiousSteadySpeed * cycleDuration,
                 dist,
                 0.15f
             )
@@ -126,9 +132,8 @@ class ExplorationEngineTest {
             assertEquals("Direction Y alignment for $expectedDir", expectedDir.unitY, dy / dist, 0.01f)
         }
 
-        // All 8 directions cover identical Euclidean distance (zero diagonal boost)
-        val spread = distances.max() - distances.min()
-        assertTrue("All 8 directions must have uniform normalized distance, spread=$spread", spread < 0.05f)
+        val spread = normalizedDistances.max() - normalizedDistances.min()
+        assertTrue("Direction vectors must preserve their configured pace, spread=$spread", spread < 0.02f)
 
         // Inside deadzone -> zero displacement and IDLE state
         val idleEngine = ExplorationEngine(scene)
@@ -268,16 +273,42 @@ class ExplorationEngineTest {
         }
         assertTrue(heldWalkFrames > 0)
 
-        val turnOrigin = engine.state.playerPosition
+        var turnOrigin: Vec2? = null
         val turnFrames = mutableSetOf<Int>()
-        repeat(18) {
+        repeat(30) {
             val state = engine.step(-1f, 0f, 1f / 60f)
             if (state.animation.mode == MovementAnimMode.TURN) {
+                if (turnOrigin == null) turnOrigin = state.playerPosition
                 assertEquals(turnOrigin, state.playerPosition)
                 turnFrames += state.animation.frameIndex
             }
         }
         assertEquals((0 until ExplorationEngine.TURN_FRAME_COUNT).toSet(), turnFrames)
+    }
+
+    @Test
+    fun lateralWalkLandsBeforeBrakingOrReversing() {
+        val scene = openArenaScene().copy(obstacles = emptyList())
+        for (nextInput in listOf(0f, -1f)) {
+            val engine = ExplorationEngine(scene)
+            assertTrue(engine.restorePosition(10f, 10f, Direction8.EAST))
+            repeat(28) { engine.step(1f, 0f, 1f / 60f) }
+            assertEquals(MovementAnimMode.WALK, engine.state.animation.mode)
+            assertEquals(2, engine.state.animation.frameIndex)
+            val pending = engine.step(nextInput, 0f, 1f / 60f)
+            assertEquals(MovementAnimMode.WALK, pending.animation.mode)
+            assertEquals(Direction8.EAST, pending.facing)
+
+            val phases = (0 until 70).map { engine.step(nextInput, 0f, 1f / 60f).animation.mode }
+            if (nextInput == 0f) {
+                assertTrue(MovementAnimMode.STOP_WALK in phases)
+                assertEquals(MovementAnimMode.IDLE, phases.last())
+            } else {
+                assertTrue(MovementAnimMode.TURN in phases)
+                assertTrue(MovementAnimMode.START_WALK in phases)
+                assertEquals(Direction8.WEST, engine.state.facing)
+            }
+        }
     }
 
     @Test

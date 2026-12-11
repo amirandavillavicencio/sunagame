@@ -149,7 +149,7 @@ class ExplorationInteractionTest {
         assertTrue("Door must stay open when Suna is standing in doorway", exploration.state.isDoorOpen("door_west_corridor"))
 
         // Continue walking EAST cleanly through the open doorway into central corridor
-        repeat(45) { exploration.step(1f, 0f, 1f / 60f) }
+        repeat(50) { exploration.step(1f, 0f, 1f / 60f) }
         assertTrue(
             "Suna must cross open doorway into central corridor, got x=${exploration.state.playerPosition.x}",
             exploration.state.playerPosition.x > 9.5f

@@ -1,5 +1,6 @@
 package com.example.ui.exploration
 
+import android.graphics.Bitmap
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -7,12 +8,16 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -29,7 +34,6 @@ import com.example.exploration.model.ObstacleKind
 import com.example.exploration.model.SceneInteractable
 import com.example.exploration.model.WorldRect
 import com.example.ui.theme.ChiaroscuroAbyss
-import com.example.ui.theme.ChiaroscuroTungstenCore
 import com.example.ui.theme.ChiaroscuroTungstenSpill
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -79,7 +83,6 @@ object ExplorationRenderer {
     private val SkinTone = Color(0xFFE0C5A7)
     private val HairDark = Color(0xFF141110)
     private val BootDark = Color(0xFF100F0F)
-    private val LampCore = ChiaroscuroTungstenCore
 
     // Muted forensic interactable palette (calibrated for chiaroscuro beam reveal)
     private val DoorTimberFill = Color(0xFF423429)
@@ -127,11 +130,59 @@ object ExplorationRenderer {
 
     private const val BEAM_RAY_COUNT = 44
     private const val BEAM_MAX_TILES = 6.0f
-    private const val HOT_CORE_HALF_ANGLE_RAD = 0.34f // ~19.5 degrees tight tungsten hot-spot
-    private const val MID_BEAM_HALF_ANGLE_RAD = 0.58f // ~33.2 degrees natural mid feather
-    private const val MID_BEAM_MAX_TILES = 5.1f
-    private const val WIDE_SPILL_HALF_ANGLE_RAD = 0.88f // ~50.4 degrees soft outer penumbra spill
-    private const val WIDE_SPILL_MAX_TILES = 3.8f
+    private const val BEAM_HALF_ANGLE_RAD = 0.88f
+    private const val BEAM_TEXTURE_SIZE = 256
+
+    private val beamMask by lazy {
+        val pixels = IntArray(BEAM_TEXTURE_SIZE * BEAM_TEXTURE_SIZE)
+        val radius = BEAM_TEXTURE_SIZE * 0.5f
+        for (y in 0 until BEAM_TEXTURE_SIZE) {
+            for (x in 0 until BEAM_TEXTURE_SIZE) {
+                val forward = (x + 0.5f - radius) / radius
+                val side = (y + 0.5f - radius) / radius
+                if (forward <= 0f) continue
+                val angle = kotlin.math.abs(kotlin.math.atan2(side, forward))
+                val distance = kotlin.math.sqrt(forward * forward + side * side)
+                val angularFade = smoothFalloff(angle, 0.10f, BEAM_HALF_ANGLE_RAD)
+                val distanceFade = smoothFalloff(distance, 0.12f, 1f)
+                val alpha = (255f * angularFade * distanceFade).roundToInt()
+                pixels[y * BEAM_TEXTURE_SIZE + x] = (alpha shl 24) or 0x00FFFFFF
+            }
+        }
+        Bitmap.createBitmap(pixels, BEAM_TEXTURE_SIZE, BEAM_TEXTURE_SIZE, Bitmap.Config.ARGB_8888).asImageBitmap()
+    }
+
+    private fun smoothFalloff(value: Float, start: Float, end: Float): Float {
+        val t = ((value - start) / (end - start)).coerceIn(0f, 1f)
+        return 1f - t * t * (3f - 2f * t)
+    }
+
+    private fun DrawScope.drawFlashlightMask(
+        visibility: Path,
+        origin: Offset,
+        angle: Float,
+        radius: Float,
+        opacity: Float,
+        blendMode: BlendMode,
+        colorFilter: ColorFilter? = null
+    ) {
+        // Round to an even diameter and use the same pixel center for the rotation.
+        val extent = radius.roundToInt().coerceAtLeast(1)
+        val pivot = Offset(origin.x.roundToInt().toFloat(), origin.y.roundToInt().toFloat())
+        clipPath(visibility) {
+            rotate(angle * (180f / kotlin.math.PI.toFloat()), pivot) {
+                drawImage(
+                    image = beamMask,
+                    dstOffset = IntOffset(pivot.x.toInt() - extent, pivot.y.toInt() - extent),
+                    dstSize = IntSize(extent * 2, extent * 2),
+                    alpha = opacity,
+                    colorFilter = colorFilter,
+                    blendMode = blendMode,
+                    filterQuality = FilterQuality.Low
+                )
+            }
+        }
+    }
 
     fun DrawScope.renderExplorationWorld(
         state: ExplorationState,
@@ -411,29 +462,13 @@ object ExplorationRenderer {
         val lampWorldY = spriteWorldY + (frame.lampY - SunaExplorationFrames.ORIGIN_Y) * artScale / pixelsPerTile
         val lampScreen = Offset(toScreenX(lampWorldX), toScreenY(lampWorldY))
 
-        val hotCorePath = if (lampPower > 0.02f) {
+        val beamVisibility = if (lampPower > 0.02f) {
             buildOccludedBeamPath(
                 originWx = lampWorldX,
                 originWy = lampWorldY,
                 centerAngleRad = beamAngle,
-                halfSpreadRad = HOT_CORE_HALF_ANGLE_RAD,
+                halfSpreadRad = BEAM_HALF_ANGLE_RAD,
                 maxTiles = BEAM_MAX_TILES,
-                rayCount = 34,
-                blockers = lightBlockers,
-                toScreenX = ::toScreenX,
-                toScreenY = ::toScreenY
-            )
-        } else {
-            null
-        }
-
-        val midBeamPath = if (lampPower > 0.02f) {
-            buildOccludedBeamPath(
-                originWx = lampWorldX,
-                originWy = lampWorldY,
-                centerAngleRad = beamAngle,
-                halfSpreadRad = MID_BEAM_HALF_ANGLE_RAD,
-                maxTiles = MID_BEAM_MAX_TILES,
                 rayCount = BEAM_RAY_COUNT,
                 blockers = lightBlockers,
                 toScreenX = ::toScreenX,
@@ -442,22 +477,7 @@ object ExplorationRenderer {
         } else {
             null
         }
-
-        val wideSpillPath = if (lampPower > 0.02f) {
-            buildOccludedBeamPath(
-                originWx = lampWorldX,
-                originWy = lampWorldY,
-                centerAngleRad = beamAngle,
-                halfSpreadRad = WIDE_SPILL_HALF_ANGLE_RAD,
-                maxTiles = WIDE_SPILL_MAX_TILES,
-                rayCount = 36,
-                blockers = lightBlockers,
-                toScreenX = ::toScreenX,
-                toScreenY = ::toScreenY
-            )
-        } else {
-            null
-        }
+        val beamRadiusPx = BEAM_MAX_TILES * pixelsPerTile
 
         val layerBounds = Rect(0f, 0f, size.width, size.height)
         drawIntoCanvas { canvas ->
@@ -468,49 +488,10 @@ object ExplorationRenderer {
             val ambientDarkAlpha = (0.935f - 0.073f * lampPower).coerceIn(0.84f, 0.95f)
             drawRect(color = Color(0xFF020304).copy(alpha = ambientDarkAlpha), size = size)
 
-            if (lampPower > 0.02f && wideSpillPath != null && midBeamPath != null && hotCorePath != null) {
-                // 1) Wide outer penumbra feather (soft lateral transition, still cleanly wall/door occluded)
-                val wideRadiusPx = WIDE_SPILL_MAX_TILES * pixelsPerTile
-                drawPath(
-                    path = wideSpillPath,
-                    brush = Brush.radialGradient(
-                        0.0f to Color.White.copy(alpha = 0.30f * lampPower),
-                        0.50f to Color.White.copy(alpha = 0.15f * lampPower),
-                        1.0f to Color.Transparent,
-                        center = lampScreen,
-                        radius = wideRadiusPx
-                    ),
-                    blendMode = BlendMode.DstOut
-                )
-
-                // 2) Mid tungsten cone (feathers the lateral gradient smoothly between core and penumbra)
-                val midRadiusPx = MID_BEAM_MAX_TILES * pixelsPerTile
-                drawPath(
-                    path = midBeamPath,
-                    brush = Brush.radialGradient(
-                        0.0f to Color.White.copy(alpha = 0.59f * lampPower),
-                        0.52f to Color.White.copy(alpha = 0.36f * lampPower),
-                        0.85f to Color.White.copy(alpha = 0.11f * lampPower),
-                        1.0f to Color.Transparent,
-                        center = lampScreen,
-                        radius = midRadiusPx
-                    ),
-                    blendMode = BlendMode.DstOut
-                )
-
-                // 3) Hot focused survival tungsten core (sharp wall/door contact, organic distance fade)
-                val coreRadiusPx = BEAM_MAX_TILES * pixelsPerTile
-                drawPath(
-                    path = hotCorePath,
-                    brush = Brush.radialGradient(
-                        0.0f to Color.White.copy(alpha = 0.98f * lampPower),
-                        0.46f to Color.White.copy(alpha = 0.86f * lampPower),
-                        0.78f to Color.White.copy(alpha = 0.28f * lampPower),
-                        1.0f to Color.Transparent,
-                        center = lampScreen,
-                        radius = coreRadiusPx
-                    ),
-                    blendMode = BlendMode.DstOut
+            if (beamVisibility != null) {
+                drawFlashlightMask(
+                    beamVisibility, lampScreen, beamAngle, beamRadiusPx,
+                    0.98f * lampPower, BlendMode.DstOut
                 )
             }
 
@@ -574,27 +555,10 @@ object ExplorationRenderer {
             canvas.restore()
         }
 
-        // 7. Nested soft volumetric tungsten light bloom (only active while flashlight emits light)
-        if (lampPower > 0.02f && midBeamPath != null && hotCorePath != null) {
-            drawPath(
-                path = midBeamPath,
-                brush = Brush.radialGradient(
-                    0.0f to ChiaroscuroTungstenSpill.copy(alpha = 0.075f * lampPower),
-                    0.50f to ChiaroscuroTungstenSpill.copy(alpha = 0.03f * lampPower),
-                    0.82f to Color.Transparent,
-                    center = lampScreen,
-                    radius = MID_BEAM_MAX_TILES * pixelsPerTile
-                )
-            )
-            drawPath(
-                path = hotCorePath,
-                brush = Brush.radialGradient(
-                    0.0f to ChiaroscuroTungstenCore.copy(alpha = 0.14f * lampPower),
-                    0.42f to ChiaroscuroTungstenSpill.copy(alpha = 0.055f * lampPower),
-                    0.78f to Color.Transparent,
-                    center = lampScreen,
-                    radius = BEAM_MAX_TILES * pixelsPerTile
-                )
+        if (beamVisibility != null) {
+            drawFlashlightMask(
+                beamVisibility, lampScreen, beamAngle, beamRadiusPx,
+                0.09f * lampPower, BlendMode.SrcOver, ColorFilter.tint(ChiaroscuroTungstenSpill)
             )
         }
 
@@ -682,11 +646,7 @@ object ExplorationRenderer {
             val dy = sin(angle)
             var bestT = maxTiles
             for (b in blockers) {
-                val hitT = rayIntersectAabb(originWx, originWy, dx, dy, b, bestT)
-                if (hitT < bestT) {
-                    // Extend tiny sliver (0.14 tiles) into the struck wall face so the wall surface itself catches light!
-                    bestT = min(maxTiles, hitT + 0.14f)
-                }
+                bestT = rayIntersectAabb(originWx, originWy, dx, dy, b, bestT)
             }
             val hitWx = originWx + dx * bestT
             val hitWy = originWy + dy * bestT
