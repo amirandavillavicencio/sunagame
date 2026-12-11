@@ -97,8 +97,8 @@ class SunaMotionComparisonCaptureTest {
 
     @Test
     @Config(qualifiers = "w960dp-h540dp-land-mdpi")
-    fun captureNativeLateralSequence() {
-        val outputPath = System.getenv("SUNA_LATERAL_CAPTURE") ?: return
+    fun captureNativeDirectionalSequence() {
+        val outputPath = System.getenv("SUNA_DIRECTION_CAPTURE") ?: return
         val out = File(outputPath).apply { mkdirs() }
         val app = ApplicationProvider.getApplicationContext<Application>()
         val world = ExplorationWorldLoader.loadWorldFromAssets(app.assets)
@@ -112,7 +112,7 @@ class SunaMotionComparisonCaptureTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             SunaDetectiveTheme {
-                val atlas = ImageBitmap.imageResource(R.drawable.suna_exploration_atlas)
+                val atlas = ImageBitmap.imageResource(R.drawable.suna_exploration_directions)
                 val lateralAtlas = ImageBitmap.imageResource(R.drawable.suna_exploration_lateral)
                 ComposeCanvas(Modifier.fillMaxSize()) {
                     renderExplorationWorld(state.value, atlas, lateralAtlas)
@@ -123,26 +123,23 @@ class SunaMotionComparisonCaptureTest {
 
         val track = File(out, "track.csv")
         track.bufferedWriter().use { positions ->
-            repeat(140) { frame ->
-                if (frame == 77 || frame == 117) engine.toggleFlashlight()
-                val input = when (frame) {
-                    in 15..54 -> 1f
-                    in 55..95 -> -1f
-                    in 110..124 -> 0.6f
-                    else -> 0f
+            Direction8.entries.forEachIndexed { segment, direction ->
+                assertTrue(engine.restorePosition(4.45f, 8.65f, direction, viewportAspectRatio = 16f / 9f))
+                repeat(44) { frame ->
+                    val input = if (frame in 6..30) direction.unitVector else Vec2(0f, 0f)
+                    repeat(3) { engine.step(input.x, input.y, 1f / 60f, viewportAspectRatio = 16f / 9f) }
+                    state.value = engine.state
+                    composeRule.mainClock.advanceTimeBy(32L)
+                    Shadows.shadowOf(composeRule.activity.mainLooper).idle()
+                    saveDecorViewFrame(File(out, "frame_%03d.png".format(segment * 44 + frame)))
+                    val rendered = state.value
+                    val footX = rendered.playerPosition.x - rendered.animation.frameTravel.x
+                    val footY = rendered.playerPosition.y - rendered.animation.frameTravel.y
+                    positions.appendLine(
+                        "$footX,$footY,${rendered.cameraCenter.x},${rendered.cameraCenter.y}," +
+                            "${rendered.animation.mode},${rendered.isFlashlightOn},${direction.name}"
+                    )
                 }
-                repeat(3) { engine.step(input, 0f, 1f / 60f, viewportAspectRatio = 16f / 9f) }
-                state.value = engine.state
-                composeRule.mainClock.advanceTimeBy(32L)
-                Shadows.shadowOf(composeRule.activity.mainLooper).idle()
-                saveDecorViewFrame(File(out, "frame_%03d.png".format(frame)))
-                val rendered = state.value
-                val footX = rendered.playerPosition.x - rendered.animation.frameTravel.x
-                val footY = rendered.playerPosition.y - rendered.animation.frameTravel.y
-                positions.appendLine(
-                    "$footX,$footY,${rendered.cameraCenter.x},${rendered.cameraCenter.y}," +
-                        "${rendered.animation.mode},${rendered.isFlashlightOn}"
-                )
             }
         }
     }
@@ -373,7 +370,7 @@ class SunaMotionComparisonCaptureTest {
 
     @Composable
     private fun LegacyExplorationCanvas(frame: LegacyFrameState) {
-        val atlas = ImageBitmap.imageResource(R.drawable.suna_exploration_atlas)
+        val atlas = ImageBitmap.imageResource(R.drawable.suna_exploration_directions)
         val lateralAtlas = ImageBitmap.imageResource(R.drawable.suna_exploration_lateral)
         Box(modifier = Modifier.fillMaxSize()) {
             ComposeCanvas(modifier = Modifier.fillMaxSize()) {

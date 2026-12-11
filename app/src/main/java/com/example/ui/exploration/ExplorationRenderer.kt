@@ -440,7 +440,7 @@ object ExplorationRenderer {
             SunaExplorationFrames.PIXELS_PER_TILE).roundToInt().coerceAtLeast(1)
         val artScale = spriteSize.toFloat() / SunaExplorationFrames.CELL
         val spriteLeft = toScreenX(spriteWorldX) - SunaExplorationFrames.ORIGIN_X * artScale
-        val spriteTop = toScreenY(spriteWorldY) - SunaExplorationFrames.ORIGIN_Y * artScale
+        val spriteTop = toScreenY(spriteWorldY) - frame.groundY * artScale
         translate(spriteLeft, spriteTop) {
             scale(
                 scaleX = if (frame.mirrored) -1f else 1f,
@@ -462,7 +462,7 @@ object ExplorationRenderer {
         val beamAngle = SunaExplorationFrames.beamAngle(state.animation, state.facing)
 
         val lampWorldX = spriteWorldX + (frame.lampX - SunaExplorationFrames.ORIGIN_X) * artScale / pixelsPerTile
-        val lampWorldY = spriteWorldY + (frame.lampY - SunaExplorationFrames.ORIGIN_Y) * artScale / pixelsPerTile
+        val lampWorldY = spriteWorldY + (frame.lampY - frame.groundY) * artScale / pixelsPerTile
         val lampScreen = Offset(toScreenX(lampWorldX), toScreenY(lampWorldY))
 
         val beamVisibility = if (lampPower > 0.02f) {

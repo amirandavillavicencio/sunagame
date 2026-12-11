@@ -11,6 +11,7 @@ import com.example.combat.save.SaveStateValidator
 import com.example.combat.save.SaveTrigger
 import com.example.combat.save.SaveWriteResult
 import com.example.exploration.config.ExplorationSceneLoader
+import com.example.exploration.engine.DoorToggleResult
 import com.example.exploration.engine.ExplorationEngine
 import com.example.exploration.engine.ExplorationInteractionHandler
 import com.example.exploration.model.Direction8
@@ -239,24 +240,32 @@ class ExplorationEnemyIntegrationTest {
     @Test
     fun playerCanEvadeChasingEnemyByBreakingLineOfSightAndOutrunningLoseSightRadius() {
         val scene = loadFullProvisionalStage()
-        val engine = ExplorationEngine(scene)
-
-        // Open west corridor door as an escape route, then trigger Nurse detection at (6.4, 6.1)
-        engine.toggleDoor("door_west_corridor")
-        assertTrue(engine.restorePosition(6.4f, 6.1f, Direction8.SOUTH))
-        repeat(26) { engine.step(0f, 0f, 1f / 60f) }
-        val chasingNurse = engine.state.enemies.first { it.config.id == "enemy_west_nurse" }
-        assertTrue(
-            "Nurse should be alerted or chasing Suna",
-            chasingNurse.aiState == EnemyAiBehaviorState.ALERT || chasingNurse.aiState == EnemyAiBehaviorState.CHASE
+        val doorId = "door_west_corridor"
+        val door = scene.interactables.first { it.id == doorId }
+        val westHall = Vec2(4f, 9f)
+        val nurse = scene.enemies.first { it.id == "enemy_west_nurse" }.copy(
+            spawnPosition = westHall,
+            patrolWaypoints = listOf(westHall)
         )
+        val engine = ExplorationEngine(scene.copy(enemies = listOf(nurse)))
 
-        // Suna moves SOUTH to doorway level (y ~ 9.0) and EAST through door_west_corridor (x > 9.3) at cautious speed
-        repeat(64) { engine.step(0f, 1f, 1f / 60f) }
-        repeat(68) { engine.step(1f, 0f, 1f / 60f) }
-        // Close door behind Suna to break line of sight and block pursuit
-        engine.toggleDoor("door_west_corridor")
-        assertFalse(engine.state.isDoorOpen("door_west_corridor"))
+        // Begin a real chase on the west side with enough distance for a door escape.
+        engine.toggleDoor(doorId)
+        assertTrue(engine.restorePosition(7.62f, 9f, Direction8.EAST))
+        repeat(26) { engine.step(0f, 0f, 1f / 60f) }
+        assertEquals(EnemyAiBehaviorState.CHASE, engine.state.enemies.single().aiState)
+
+        // At cautious pace, close the door only once the player's full collider has cleared it.
+        val clearX = door.rect.right + scene.playerColliderHalfWidth + 0.01f
+        var ticks = 0
+        while (engine.state.playerPosition.x < clearX && ticks++ < 120) {
+            engine.step(1f, 0f, 1f / 60f)
+            assertNull("Suna must reach the door before contact", engine.state.pendingEncounterEnemy)
+        }
+        assertTrue("Suna must clear the east edge of the door", engine.state.playerPosition.x >= clearX)
+        val closed = engine.toggleDoor(doorId) as? DoorToggleResult.Toggled
+        assertNotNull("The escape must close the door successfully", closed)
+        assertFalse(engine.state.isDoorOpen(doorId))
 
         // Move slightly south behind partition_west_bottom and wait -> Nurse loses sight and returns to patrol
         repeat(30) { engine.step(0f, 1f, 1f / 60f) }

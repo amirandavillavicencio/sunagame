@@ -11,24 +11,30 @@ import kotlin.math.sin
 /** Raster atlas layout. All cells share a ground origin and have their own flashlight socket. */
 internal object SunaExplorationFrames {
     const val CELL = 160
-    const val COLUMNS = 8
     private const val LATERAL_CELL = 400
+    private const val DIRECTION_CELL = 448
     const val ORIGIN_X = 80
     const val ORIGIN_Y = 124
     const val PIXELS_PER_TILE = 96f
 
     data class Frame(
-        val cell: Int,
+        val sourceX: Int,
+        val sourceY: Int,
+        val sourceSize: Int,
         val lampX: Float,
         val lampY: Float,
-        val nativeLateral: Boolean = false,
-        val mirrored: Boolean = false
-    ) {
-        val sourceSize get() = if (nativeLateral) LATERAL_CELL else CELL
-        private val columns get() = if (nativeLateral) 4 else COLUMNS
-        val sourceX get() = cell % columns * sourceSize
-        val sourceY get() = cell / columns * sourceSize
-    }
+        val groundY: Float,
+        val nativeLateral: Boolean,
+        val mirrored: Boolean
+    )
+
+    private data class DirectionView(
+        val column: Int,
+        val row: Int,
+        val size: Int,
+        val groundY: Float,
+        val sockets: List<Pair<Float, Float>>
+    )
 
     private val lateralSockets = arrayOf(
         102.20f to 53.00f, 102.00f to 54.00f, 103.00f to 54.00f, 110.80f to 55.00f,
@@ -37,66 +43,62 @@ internal object SunaExplorationFrames {
         102.00f to 54.00f, 101.80f to 53.00f, 99.20f to 51.80f, 96.00f to 54.00f
     )
 
-    private val side = arrayOf(
-        102 to 53, 102 to 54, 103 to 54, 111 to 55,
-        108 to 57, 105 to 55, 97 to 55, 106 to 54,
-        107 to 54, 108 to 54, 103 to 54, 104 to 54,
-        102 to 54, 102 to 53, 99 to 52, 96 to 54
-    )
-    private val front = arrayOf(
-        85 to 63, 85 to 63, 85 to 63, 85 to 63,
-        85 to 78, 85 to 66, 85 to 56, 85 to 40,
-        85 to 78, 85 to 65, 85 to 55, 85 to 39
-    )
-    private val back = arrayOf(
-        85 to 64, 85 to 65, 85 to 65, 86 to 64,
-        85 to 51, 86 to 63, 86 to 73, 86 to 89,
-        86 to 52, 86 to 64, 86 to 74, 86 to 90
-    )
+    private val north = DirectionView(0, 0, 394, 132.386f, listOf(
+        99.07f to 61.17f, 99.07f to 61.17f, 97.85f to 61.17f, 100.09f to 63.21f,
+        98.87f to 46.74f, 99.07f to 58.52f, 98.06f to 63.39f, 100.09f to 78.42f,
+        97.04f to 37.62f, 96.84f to 50.40f, 96.84f to 61.36f, 97.04f to 78.42f,
+        99.07f to 62.18f, 99.07f to 62.18f, 98.87f to 62.18f, 99.07f to 61.36f
+    ))
+
+    private val south = DirectionView(4, 0, 399, 123.910f, listOf(
+        89.18f to 54.79f, 89.18f to 54.79f, 89.18f to 54.79f, 97.99f to 54.79f,
+        88.97f to 81.66f, 88.17f to 66.82f, 91.18f to 56.80f, 88.97f to 39.96f,
+        97.79f to 81.66f, 92.98f to 68.03f, 89.98f to 57.80f, 98.99f to 40.76f,
+        90.98f to 54.79f, 90.98f to 54.79f, 85.98f to 55.79f, 89.18f to 54.79f
+    ))
+
+    private val northEast = DirectionView(0, 4, 386, 126.010f, listOf(
+        98.01f to 52.97f, 98.84f to 52.97f, 99.87f to 53.97f, 112.03f to 53.97f,
+        95.90f to 36.48f, 98.93f to 45.60f, 94.54f to 53.23f, 99.50f to 64.43f,
+        104.77f to 45.77f, 108.64f to 51.82f, 109.88f to 59.70f, 108.82f to 71.72f,
+        104.91f to 54.97f, 101.08f to 54.97f, 99.87f to 55.97f, 99.87f to 54.97f
+    ))
+
+    private val southEast = DirectionView(4, 4, 404, 123.960f, listOf(
+        94.90f to 57.08f, 94.90f to 57.08f, 102.03f to 57.08f, 107.14f to 67.98f,
+        106.78f to 69.15f, 113.69f to 61.04f, 101.05f to 53.51f, 103.99f to 54.31f,
+        103.21f to 77.46f, 104.01f to 69.36f, 100.45f to 63.83f, 99.24f to 60.64f,
+        98.88f to 56.08f, 94.89f to 55.08f, 89.05f to 54.08f, 96.06f to 55.08f
+    ))
+
     private val idle = intArrayOf(0, 1, 1, 0, 0, 0)
     private val start = intArrayOf(0, 2, 3, 4)
     private val stop = intArrayOf(12, 13, 1, 0)
-    private val axialStart = intArrayOf(1, 2, 3, 4)
-    private val axialStop = intArrayOf(3, 2, 1, 0)
     private val turnProgress = floatArrayOf(0.12f, 0.38f, 0.70f, 1f)
 
     fun frame(animation: CharacterAnimationState, facing: Direction8): Frame {
-        val mode = animation.mode
         val index = animation.frameIndex
-        if (mode == MovementAnimMode.TURN) {
+        if (animation.mode == MovementAnimMode.TURN) {
+            if (isLateral(animation.previousDirection) && isLateral(facing)) {
+                return when (index) {
+                    1 -> pose(13, animation.previousDirection)
+                    2 -> pose(15, facing)
+                    3 -> pose(0, facing)
+                    else -> pose(0, animation.previousDirection)
+                }
+            }
             val angle = beamAngle(animation, facing)
             val direction = Direction8.fromVector(cos(angle), sin(angle)) ?: facing
-            val frontward = animation.previousDirection.unitY >= 0f && facing.unitY >= 0f
-            val lateralTurn = isLateral(animation.previousDirection) && isLateral(facing)
-            if (frontward && index == 1) {
-                return sideFrame(13, animation.previousDirection.unitX < 0f, native = lateralTurn)
-            }
-            if (frontward && index == 2 && lateralTurn) {
-                return sideFrame(15, facing.unitX < 0f, native = true)
-            }
-            if (frontward && index == 2 && direction.unitX != 0f) return sideFrame(14, direction.unitX < 0f)
-            return idleFrame(direction)
+            return pose(if (index in 1..2 && !isLateral(direction)) index + 13 else 0, direction)
         }
-
-        if (facing.unitX == 0f) {
-            val pose = when (mode) {
-                MovementAnimMode.IDLE -> idle[index.coerceIn(idle.indices)]
-                MovementAnimMode.START_WALK -> axialStart[index.coerceIn(axialStart.indices)]
-                MovementAnimMode.WALK -> 4 + index.coerceIn(0, 7)
-                MovementAnimMode.STOP_WALK -> axialStop[index.coerceIn(axialStop.indices)]
-                MovementAnimMode.TURN -> 0
-            }
-            return axialFrame(pose, facing.unitY < 0f)
-        }
-
-        val pose = when (mode) {
+        val cell = when (animation.mode) {
             MovementAnimMode.IDLE -> idle[index.coerceIn(idle.indices)]
             MovementAnimMode.START_WALK -> start[index.coerceIn(start.indices)]
             MovementAnimMode.WALK -> 4 + index.coerceIn(0, 7)
             MovementAnimMode.STOP_WALK -> stop[index.coerceIn(stop.indices)]
             MovementAnimMode.TURN -> 0
         }
-        return sideFrame(pose, facing.unitX < 0f, native = isLateral(facing))
+        return pose(cell, facing)
     }
 
     fun beamAngle(animation: CharacterAnimationState, facing: Direction8): Float {
@@ -115,27 +117,29 @@ internal object SunaExplorationFrames {
         return origin + delta * turnProgress[animation.frameIndex.coerceIn(turnProgress.indices)]
     }
 
-    private fun idleFrame(direction: Direction8): Frame = when (direction) {
-        Direction8.NORTH -> axialFrame(0, backView = true)
-        Direction8.SOUTH -> axialFrame(0, backView = false)
-        else -> sideFrame(0, direction.unitX < 0f, native = isLateral(direction))
-    }
-
     private fun isLateral(direction: Direction8): Boolean =
         direction == Direction8.EAST || direction == Direction8.WEST
 
-    private fun sideFrame(index: Int, mirrored: Boolean, native: Boolean = false): Frame {
-        if (native) {
+    private fun pose(index: Int, direction: Direction8): Frame {
+        val mirrored = direction.unitX < 0f
+        if (isLateral(direction)) {
             val (x, y) = lateralSockets[index]
-            return Frame(index, if (mirrored) CELL - x else x, y, nativeLateral = true, mirrored = mirrored)
+            return Frame(
+                index % 4 * LATERAL_CELL, index / 4 * LATERAL_CELL, LATERAL_CELL,
+                if (mirrored) CELL - x else x, y, ORIGIN_Y.toFloat(), nativeLateral = true, mirrored = mirrored
+            )
         }
-        val (x, y) = side[index]
-        return if (mirrored) Frame(16 + index, (CELL - x).toFloat(), y.toFloat())
-        else Frame(index, x.toFloat(), y.toFloat())
-    }
-
-    private fun axialFrame(index: Int, backView: Boolean): Frame {
-        val (x, y) = if (backView) back[index] else front[index]
-        return Frame((if (backView) 44 else 32) + index, x.toFloat(), y.toFloat())
+        val view = when (direction) {
+            Direction8.NORTH -> north
+            Direction8.SOUTH -> south
+            Direction8.NORTH_EAST, Direction8.NORTH_WEST -> northEast
+            else -> southEast
+        }
+        val (x, y) = view.sockets[index]
+        return Frame(
+            (view.column + index % 4) * DIRECTION_CELL,
+            (view.row + index / 4) * DIRECTION_CELL,
+            view.size, if (mirrored) CELL - x else x, y, view.groundY, nativeLateral = false, mirrored = mirrored
+        )
     }
 }

@@ -103,12 +103,7 @@ class ExplorationEngineTest {
             assertEquals("Mode should settle into WALK for $expectedDir", MovementAnimMode.WALK, engine.state.animation.mode)
 
             val start = engine.state.playerPosition
-            val frameDuration = if (ExplorationEngine.isLateral(expectedDir)) {
-                ExplorationEngine.LATERAL_WALK_FRAME_DURATION_SEC
-            } else {
-                ExplorationEngine.WALK_FRAME_DURATION_SEC
-            }
-            val cycleDuration = frameDuration * ExplorationEngine.WALK_FRAME_COUNT
+            val cycleDuration = ExplorationEngine.WALK_FRAME_DURATION_SEC * ExplorationEngine.WALK_FRAME_COUNT
             val cautiousSteadySpeed = scene.playerSpeedUnitsPerSec * ExplorationEngine.gaitSpeedScale(expectedDir)
             val ticksPerCycle = 40
             repeat(ticksPerCycle) {
@@ -290,7 +285,7 @@ class ExplorationEngineTest {
     fun lateralLoadPreservesAtlasStrideAtDifferentFrameRates() {
         val scene = openArenaScene().copy(obstacles = emptyList(), playerSpeedUnitsPerSec = 4.8f)
         val stride = 4.8f * ExplorationEngine.LATERAL_GAIT_SPEED_SCALE *
-            ExplorationEngine.LATERAL_WALK_FRAME_DURATION_SEC * ExplorationEngine.WALK_FRAME_COUNT
+            ExplorationEngine.WALK_FRAME_DURATION_SEC * ExplorationEngine.WALK_FRAME_COUNT
         for (direction in listOf(Direction8.EAST, Direction8.WEST)) {
             for (ticks in listOf(16, 32, 64)) {
                 val engine = ExplorationEngine(scene)
