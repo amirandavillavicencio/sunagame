@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -131,7 +132,7 @@ object ExplorationRenderer {
     private const val BEAM_RAY_COUNT = 44
     private const val BEAM_MAX_TILES = 6.0f
     private const val BEAM_HALF_ANGLE_RAD = 0.88f
-    private const val BEAM_TEXTURE_SIZE = 256
+    private const val BEAM_TEXTURE_SIZE = 384
 
     private val beamMask by lazy {
         val pixels = IntArray(BEAM_TEXTURE_SIZE * BEAM_TEXTURE_SIZE)
@@ -143,8 +144,8 @@ object ExplorationRenderer {
                 if (forward <= 0f) continue
                 val angle = kotlin.math.abs(kotlin.math.atan2(side, forward))
                 val distance = kotlin.math.sqrt(forward * forward + side * side)
-                val angularFade = smoothFalloff(angle, 0.10f, BEAM_HALF_ANGLE_RAD)
-                val distanceFade = smoothFalloff(distance, 0.12f, 1f)
+                val angularFade = smoothFalloff(angle, 0f, BEAM_HALF_ANGLE_RAD)
+                val distanceFade = smoothFalloff(distance, 0.04f, 1f) / (1f + 1.7f * distance * distance)
                 val alpha = (255f * angularFade * distanceFade).roundToInt()
                 pixels[y * BEAM_TEXTURE_SIZE + x] = (alpha shl 24) or 0x00FFFFFF
             }
@@ -438,21 +439,23 @@ object ExplorationRenderer {
         val spriteSize = (pixelsPerTile * SunaExplorationFrames.CELL /
             SunaExplorationFrames.PIXELS_PER_TILE).roundToInt().coerceAtLeast(1)
         val artScale = spriteSize.toFloat() / SunaExplorationFrames.CELL
-        val spriteLeft = (toScreenX(spriteWorldX) - SunaExplorationFrames.ORIGIN_X * artScale).roundToInt()
-        val spriteTop = (toScreenY(spriteWorldY) - SunaExplorationFrames.ORIGIN_Y * artScale).roundToInt()
-        scale(
-            scaleX = if (frame.mirrored) -1f else 1f,
-            scaleY = 1f,
-            pivot = Offset(spriteLeft + spriteSize * 0.5f, spriteTop + spriteSize * 0.5f)
-        ) {
-            drawImage(
-                image = if (frame.nativeLateral) sunaLateralAtlas else sunaAtlas,
-                srcOffset = IntOffset(frame.sourceX, frame.sourceY),
-                srcSize = IntSize(frame.sourceSize, frame.sourceSize),
-                dstOffset = IntOffset(spriteLeft, spriteTop),
-                dstSize = IntSize(spriteSize, spriteSize),
-                filterQuality = FilterQuality.Low
-            )
+        val spriteLeft = toScreenX(spriteWorldX) - SunaExplorationFrames.ORIGIN_X * artScale
+        val spriteTop = toScreenY(spriteWorldY) - SunaExplorationFrames.ORIGIN_Y * artScale
+        translate(spriteLeft, spriteTop) {
+            scale(
+                scaleX = if (frame.mirrored) -1f else 1f,
+                scaleY = 1f,
+                pivot = Offset(spriteSize * 0.5f, spriteSize * 0.5f)
+            ) {
+                drawImage(
+                    image = if (frame.nativeLateral) sunaLateralAtlas else sunaAtlas,
+                    srcOffset = IntOffset(frame.sourceX, frame.sourceY),
+                    srcSize = IntSize(frame.sourceSize, frame.sourceSize),
+                    dstOffset = IntOffset.Zero,
+                    dstSize = IntSize(spriteSize, spriteSize),
+                    filterQuality = FilterQuality.Low
+                )
+            }
         }
 
         val lampPower = state.flashlightIntensity.coerceIn(0f, 1f)
@@ -640,8 +643,28 @@ object ExplorationRenderer {
         val path = Path()
         path.moveTo(toScreenX(originWx), toScreenY(originWy))
         val step = (halfSpreadRad * 2f) / (rayCount - 1).coerceAtLeast(1)
-        for (i in 0 until rayCount) {
-            val angle = centerAngleRad - halfSpreadRad + i * step
+        val rayOffsets = ArrayList<Float>(rayCount + blockers.size * 12)
+        repeat(rayCount) { rayOffsets += -halfSpreadRad + it * step }
+        val turn = (2 * kotlin.math.PI).toFloat()
+        for (blocker in blockers) {
+            // Sample both sides of each corner so a thin edge casts its own shadow.
+            for (corner in 0..3) {
+                val x = if ((corner and 1) == 0) blocker.left else blocker.right
+                val y = if ((corner and 2) == 0) blocker.top else blocker.bottom
+                val dx = x - originWx
+                val dy = y - originWy
+                if (dx * dx + dy * dy > maxTiles * maxTiles) continue
+                val raw = kotlin.math.atan2(dy, dx) - centerAngleRad
+                val offset = raw - turn * kotlin.math.round(raw / turn)
+                if (offset <= -halfSpreadRad || offset >= halfSpreadRad) continue
+                rayOffsets += (offset - 0.0005f).coerceAtLeast(-halfSpreadRad)
+                rayOffsets += offset
+                rayOffsets += (offset + 0.0005f).coerceAtMost(halfSpreadRad)
+            }
+        }
+        rayOffsets.sort()
+        for (offset in rayOffsets) {
+            val angle = centerAngleRad + offset
             val dx = cos(angle)
             val dy = sin(angle)
             var bestT = maxTiles

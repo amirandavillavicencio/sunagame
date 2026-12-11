@@ -323,7 +323,7 @@ class ExplorationEngine(
 
             var remaining = subDt
             while (remaining > 0f) {
-                val duration = frameDurationFor(anim.mode, facing)
+                val duration = frameDurationFor(anim, facing)
                 val cadence = when (anim.mode) {
                     MovementAnimMode.WALK, MovementAnimMode.START_WALK ->
                         if (inputDir == facing) throttleScale else anim.gaitThrottle
@@ -332,7 +332,8 @@ class ExplorationEngine(
                 val timeToNextFrame = (duration - anim.frameElapsedSec).coerceAtLeast(0f) / cadence
                 val slice = min(remaining, timeToNextFrame)
                 val desiredSpeed = scene.playerSpeedUnitsPerSec * gaitSpeedScale(facing) *
-                    cadence * stepVelocityFactor(anim.mode, anim.frameIndex)
+                    cadence * stepVelocityFactor(anim.mode, anim.frameIndex) *
+                    lateralLoadFactor(anim, facing, duration, slice * cadence)
 
                 val resolved = integrateAndCollide(
                     scene = scene,
@@ -646,10 +647,14 @@ class ExplorationEngine(
         return dot <= SHARP_TURN_MAX_DOT // >= 90 degrees pivot
     }
 
-    private fun frameDurationFor(mode: MovementAnimMode, facing: Direction8): Float = when (mode) {
+    private fun frameDurationFor(anim: CharacterAnimationState, facing: Direction8): Float = when (anim.mode) {
         MovementAnimMode.IDLE -> IDLE_FRAME_DURATION_SEC
         MovementAnimMode.START_WALK -> START_WALK_FRAME_DURATION_SEC
-        MovementAnimMode.WALK -> if (isLateral(facing)) LATERAL_WALK_FRAME_DURATION_SEC else WALK_FRAME_DURATION_SEC
+        MovementAnimMode.WALK -> if (isLateral(facing)) {
+            lateralExposureDurations[anim.frameIndex % lateralExposureDurations.size]
+        } else {
+            WALK_FRAME_DURATION_SEC
+        }
         MovementAnimMode.STOP_WALK -> STOP_WALK_FRAME_DURATION_SEC
         MovementAnimMode.TURN -> TURN_FRAME_DURATION_SEC
     }
@@ -660,6 +665,26 @@ class ExplorationEngine(
         MovementAnimMode.WALK -> WALK_FRAME_COUNT
         MovementAnimMode.STOP_WALK -> STOP_WALK_FRAME_COUNT
         MovementAnimMode.TURN -> TURN_FRAME_COUNT
+    }
+
+    private fun lateralLoadFactor(
+        anim: CharacterAnimationState,
+        facing: Direction8,
+        duration: Float,
+        exposure: Float
+    ): Float {
+        if (!isLateral(facing) || anim.mode != MovementAnimMode.WALK) return 1f
+
+        // Ease into the sole during contact and drive out of the passing pose.
+        // The integral over each exposure is unchanged, preserving its atlas registration.
+        val bias = when (anim.frameIndex % 4) {
+            0 -> 0.28f
+            1 -> 0.18f
+            2 -> -0.18f
+            else -> -0.28f
+        }
+        val midpoint = ((anim.frameElapsedSec + exposure * 0.5f) / duration).coerceIn(0f, 1f)
+        return (LATERAL_WALK_FRAME_DURATION_SEC / duration) * (1f + bias * (1f - 2f * midpoint))
     }
 
     private fun stepVelocityFactor(mode: MovementAnimMode, frame: Int): Float = when (mode) {
@@ -814,8 +839,9 @@ class ExplorationEngine(
         const val START_WALK_FRAME_DURATION_SEC = 0.075f
         const val WALK_FRAME_COUNT = 8
         const val WALK_FRAME_DURATION_SEC = 0.075f
-        // Keep speed × exposure length constant so the atlas's planted sole stays in place.
+        // The lateral atlas was registered against an 80 ms average exposure.
         const val LATERAL_WALK_FRAME_DURATION_SEC = 0.080f
+        private val lateralExposureDurations = floatArrayOf(0.085f, 0.100f, 0.065f, 0.070f)
         const val STOP_WALK_FRAME_COUNT = 4
         const val STOP_WALK_FRAME_DURATION_SEC = 0.072f
         const val TURN_FRAME_COUNT = 4

@@ -287,12 +287,29 @@ class ExplorationEngineTest {
     }
 
     @Test
+    fun lateralLoadPreservesAtlasStrideAtDifferentFrameRates() {
+        val scene = openArenaScene().copy(obstacles = emptyList(), playerSpeedUnitsPerSec = 4.8f)
+        val stride = 4.8f * ExplorationEngine.LATERAL_GAIT_SPEED_SCALE *
+            ExplorationEngine.LATERAL_WALK_FRAME_DURATION_SEC * ExplorationEngine.WALK_FRAME_COUNT
+        for (direction in listOf(Direction8.EAST, Direction8.WEST)) {
+            for (ticks in listOf(16, 32, 64)) {
+                val engine = ExplorationEngine(scene)
+                assertTrue(engine.restorePosition(10f, 10f, direction))
+                repeat(30) { engine.step(direction.unitX, 0f, 0.01f) }
+                val start = engine.state.playerPosition.x
+                repeat(ticks) { engine.step(direction.unitX, 0f, 0.64f / ticks) }
+                assertEquals(stride, (engine.state.playerPosition.x - start) * direction.unitX, 0.001f)
+            }
+        }
+    }
+
+    @Test
     fun lateralWalkLandsBeforeBrakingOrReversing() {
         val scene = openArenaScene().copy(obstacles = emptyList())
         for (nextInput in listOf(0f, -1f)) {
             val engine = ExplorationEngine(scene)
             assertTrue(engine.restorePosition(10f, 10f, Direction8.EAST))
-            repeat(28) { engine.step(1f, 0f, 1f / 60f) }
+            repeat(30) { engine.step(1f, 0f, 1f / 60f) }
             assertEquals(MovementAnimMode.WALK, engine.state.animation.mode)
             assertEquals(2, engine.state.animation.frameIndex)
             val pending = engine.step(nextInput, 0f, 1f / 60f)
