@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -18,7 +19,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.example.combat.model.EnemyArchetype
 import com.example.combat.model.WeaponId
-import com.example.exploration.model.Direction8
 import com.example.exploration.model.EnemyAiBehaviorState
 import com.example.exploration.model.ExplorationEnemyRuntime
 import com.example.exploration.model.ExplorationState
@@ -30,8 +30,6 @@ import com.example.exploration.model.WorldRect
 import com.example.ui.theme.ChiaroscuroAbyss
 import com.example.ui.theme.ChiaroscuroTungstenCore
 import com.example.ui.theme.ChiaroscuroTungstenSpill
-import kotlin.math.PI
-import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
@@ -136,6 +134,7 @@ object ExplorationRenderer {
 
     fun DrawScope.renderExplorationWorld(
         state: ExplorationState,
+        sunaAtlas: ImageBitmap,
         unlockedDoorIds: Set<String> = emptySet(),
         solvedPuzzleIds: Set<String> = emptySet()
     ) {
@@ -379,41 +378,29 @@ object ExplorationRenderer {
             )
         }
 
-        // 5. Top-Down Suna Detective Character — Frame-by-frame rotoscoped 44x44 feline detective sprite
-        val sunaSprite = SunaRotoscopeSpriteBank.getSprite(
-            mode = state.animation.mode,
-            direction = state.facing,
-            frameIndex = state.animation.frameIndex,
-            flashlightOn = state.isFlashlightOn,
-            previousDirection = state.animation.previousDirection
-        )
-        val spriteSizePx = (pixelsPerTile * 1.54f).roundToInt().coerceAtLeast(44)
-        // Feet ground anchor inside 44x44 pixel canvas sits at (22, 34) -> (0.50, 0.773)
-        val spriteLeft = (playerSx - spriteSizePx * 0.50f).roundToInt()
-        val spriteTop = (playerSy - spriteSizePx * 0.773f).roundToInt()
+        val frame = SunaExplorationFrames.frame(state.animation, state.facing)
+        // Hold the exposed drawing against the floor until the next contact pose.
+        val spriteWorldX = playerWx - state.animation.frameTravel.x
+        val spriteWorldY = playerWy - state.animation.frameTravel.y
+        val spriteSize = (pixelsPerTile * SunaExplorationFrames.CELL /
+            SunaExplorationFrames.PIXELS_PER_TILE).roundToInt().coerceAtLeast(1)
+        val artScale = spriteSize.toFloat() / SunaExplorationFrames.CELL
+        val spriteLeft = (toScreenX(spriteWorldX) - SunaExplorationFrames.ORIGIN_X * artScale).roundToInt()
+        val spriteTop = (toScreenY(spriteWorldY) - SunaExplorationFrames.ORIGIN_Y * artScale).roundToInt()
         drawImage(
-            image = sunaSprite,
+            image = sunaAtlas,
+            srcOffset = IntOffset(frame.sourceX, frame.sourceY),
+            srcSize = IntSize(SunaExplorationFrames.CELL, SunaExplorationFrames.CELL),
             dstOffset = IntOffset(spriteLeft, spriteTop),
-            dstSize = IntSize(spriteSizePx, spriteSizePx),
-            filterQuality = FilterQuality.None
+            dstSize = IntSize(spriteSize, spriteSize),
+            filterQuality = FilterQuality.Low
         )
 
-        // 6. CHIAROSCURO LIGHTING LAYER — Dominant darkness carved by Suna's manual ray-occluded flashlight
         val lampPower = state.flashlightIntensity.coerceIn(0f, 1f)
-        val beamAngle = computeSweptBeamAngle(
-            mode = state.animation.mode,
-            frameIndex = state.animation.frameIndex,
-            previousFacing = state.animation.previousDirection,
-            facing = state.facing
-        )
-        val beamDirX = cos(beamAngle)
-        val beamDirY = sin(beamAngle)
-        val beamRightX = -beamDirY
-        val beamRightY = beamDirX
+        val beamAngle = SunaExplorationFrames.beamAngle(state.animation, state.facing)
 
-        // Origin aligns with Suna's right-hand flashlight tip
-        val lampWorldX = playerWx + beamDirX * 0.24f + beamRightX * 0.12f
-        val lampWorldY = playerWy + beamDirY * 0.24f + beamRightY * 0.12f
+        val lampWorldX = spriteWorldX + (frame.lampX - SunaExplorationFrames.ORIGIN_X) * artScale / pixelsPerTile
+        val lampWorldY = spriteWorldY + (frame.lampY - SunaExplorationFrames.ORIGIN_Y) * artScale / pixelsPerTile
         val lampScreen = Offset(toScreenX(lampWorldX), toScreenY(lampWorldY))
 
         val hotCorePath = if (lampPower > 0.02f) {
@@ -929,29 +916,6 @@ object ExplorationRenderer {
                 }
             }
         }
-    }
-
-    private fun computeSweptBeamAngle(
-        mode: MovementAnimMode,
-        frameIndex: Int,
-        previousFacing: Direction8,
-        facing: Direction8
-    ): Float {
-        val targetAngle = atan2(facing.unitY, facing.unitX)
-        if (mode != MovementAnimMode.TURN || previousFacing == facing) {
-            return targetAngle
-        }
-        val startAngle = atan2(previousFacing.unitY, previousFacing.unitX)
-        var delta = targetAngle - startAngle
-        while (delta > PI) delta -= (2.0 * PI).toFloat()
-        while (delta < -PI) delta += (2.0 * PI).toFloat()
-        val t = when (frameIndex.coerceIn(0, 3)) {
-            0 -> 0.16f
-            1 -> 0.50f
-            2 -> 0.84f
-            else -> 1.0f
-        }
-        return startAngle + delta * t
     }
 
     private fun DrawScope.drawProvisionalEnemy(

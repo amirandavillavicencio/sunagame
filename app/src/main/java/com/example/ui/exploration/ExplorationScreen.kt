@@ -81,6 +81,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
 import com.example.combat.model.CombatState
 import com.example.exploration.model.ExplorationEnemyRuntime
 import com.example.exploration.model.ExplorationState
@@ -133,6 +135,7 @@ fun ExplorationViewport(
     onOpenInventory: () -> Unit,
     onReturnToMenu: () -> Unit
 ) {
+    val sunaAtlas = ImageBitmap.imageResource(R.drawable.suna_exploration_atlas)
     var renderState by remember(explorationResetEpoch) { mutableStateOf(initialExplorationState) }
     var aspectRatio by remember { mutableFloatStateOf(16f / 9f) }
 
@@ -183,6 +186,7 @@ fun ExplorationViewport(
         ) {
             renderExplorationWorld(
                 state = renderState,
+                sunaAtlas = sunaAtlas,
                 unlockedDoorIds = investigationState.unlockedDoorIds,
                 solvedPuzzleIds = investigationState.solvedPuzzleIds
             )

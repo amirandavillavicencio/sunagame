@@ -12,18 +12,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/**
- * Frame-by-frame rotoscoped pixel-art sprite bank for Suna Detective (44x44 logical pixels).
- *
- * Inspired by Another World (1991) and Prince of Persia (1989):
- * - Every locomotion phase (IDLE, START_WALK, WALK, STOP_WALK, TURN) uses discrete
- *   hand-authored biomechanical poses with crouched knees, forward torso lean, grounded
- *   footfalls, explicit weight drops, trailing trenchcoat hem physics, defensive arm bracing,
- *   and articulated low-held feline tail follow-through.
- * - Preserves Suna's original feline detective identity and weathered trenchcoat palette.
- * - Pre-bakes crisp nearest-neighbor ImageBitmap frames cached in memory so gameplay runs
- *   at a locked 60 FPS independently of the sprite's artistic frame cadence.
- */
+/** Original procedural sprite, retained for comparison captures. */
 object SunaRotoscopeSpriteBank {
 
     const val SPRITE_PX = 44

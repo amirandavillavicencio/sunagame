@@ -1,5 +1,9 @@
 package com.example.exploration
 
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
+import com.example.R
+
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -317,6 +321,7 @@ class SunaMotionComparisonCaptureTest {
 
     @Composable
     private fun LegacyExplorationCanvas(frame: LegacyFrameState) {
+        val atlas = ImageBitmap.imageResource(R.drawable.suna_exploration_atlas)
         Box(modifier = Modifier.fillMaxSize()) {
             ComposeCanvas(modifier = Modifier.fillMaxSize()) {
                 // Render identical floor/walls/interactables/lighting but temporarily park the new sprite off-view
@@ -326,7 +331,7 @@ class SunaMotionComparisonCaptureTest {
                     isFlashlightOn = false,
                     flashlightIntensity = 0f
                 )
-                renderExplorationWorld(state = offscreenPlayerState)
+                renderExplorationWorld(state = offscreenPlayerState, sunaAtlas = atlas)
 
                 val pixelsPerTile = size.height / scene.cameraVisibleTilesY.coerceAtLeast(4f)
                 val sx = size.width * 0.5f + (frame.pos.x - frame.camera.x) * pixelsPerTile

@@ -317,54 +317,53 @@ class ExplorationEngine(
                 else -> targetFlashlight
             }
 
-            // Advance rotoscoped 5-state locomotion machine at substep precision for 30/60/120 FPS parity
-            val locoStep = advancePlayerLocomotion(
-                prevAnim = anim,
-                currentFacing = facing,
-                inputDir = inputDir,
-                dt = subDt
-            )
-            anim = locoStep.animation
-            facing = locoStep.facing
+            val intent = selectPlayerLocomotion(anim, facing, inputDir)
+            anim = intent.animation
+            facing = intent.facing
 
-            // Weighted footstep-coupled velocity (slow, cautious, grounded — eliminates float/ice-skate)
-            val stepSpeedFactor = stepVelocityFactor(anim.mode, anim.frameIndex)
-            val effectiveThrottle = when (anim.mode) {
-                MovementAnimMode.STOP_WALK -> 0.85f
-                MovementAnimMode.TURN -> if (inputDir != null) throttleScale else 0.45f
-                else -> throttleScale
-            }
-            val desiredSpeed = scene.playerSpeedUnitsPerSec * CAUTIOUS_GAIT_SPEED_SCALE * effectiveThrottle * stepSpeedFactor
-            val moveDir = if (anim.mode == MovementAnimMode.STOP_WALK) facing else (inputDir ?: facing)
-            val vx = moveDir.unitX * desiredSpeed
-            val vy = moveDir.unitY * desiredSpeed
+            var remaining = subDt
+            while (remaining > 0f) {
+                val duration = frameDurationFor(anim.mode)
+                val cadence = when (anim.mode) {
+                    MovementAnimMode.WALK, MovementAnimMode.START_WALK -> throttleScale
+                    else -> 1f
+                }.coerceAtLeast(MIN_THROTTLE_SPEED_SCALE)
+                val timeToNextFrame = (duration - anim.frameElapsedSec).coerceAtLeast(0f) / cadence
+                val slice = min(remaining, timeToNextFrame)
+                val desiredSpeed = scene.playerSpeedUnitsPerSec * CAUTIOUS_GAIT_SPEED_SCALE *
+                    cadence * stepVelocityFactor(anim.mode, anim.frameIndex)
 
-            val resolved = integrateAndCollide(
-                scene = scene,
-                blockers = activeBlockers,
-                startX = posX,
-                startY = posY,
-                vx = vx,
-                vy = vy,
-                dt = subDt
-            )
-            val subMoved = hypot(resolved.x - posX, resolved.y - posY)
-            posX = resolved.x
-            posY = resolved.y
-            if (resolved.hitX) hitXAny = true
-            if (resolved.hitY) hitYAny = true
-
-            // If pushing squarely into a wall with zero displacement, drop into guarded IDLE rather than moonwalking
-            if (inputDir != null && desiredSpeed > 0.1f && subMoved < MOVEMENT_EPSILON * 0.25f &&
-                (anim.mode == MovementAnimMode.WALK || anim.mode == MovementAnimMode.START_WALK)
-            ) {
-                anim = CharacterAnimationState(
-                    mode = MovementAnimMode.IDLE,
-                    direction = facing,
-                    frameIndex = 0,
-                    frameElapsedSec = 0f,
-                    previousDirection = facing
+                val resolved = integrateAndCollide(
+                    scene = scene,
+                    blockers = activeBlockers,
+                    startX = posX,
+                    startY = posY,
+                    vx = facing.unitX * desiredSpeed,
+                    vy = facing.unitY * desiredSpeed,
+                    dt = slice
                 )
+                val movedX = resolved.x - posX
+                val movedY = resolved.y - posY
+                posX = resolved.x
+                posY = resolved.y
+                hitXAny = hitXAny || resolved.hitX
+                hitYAny = hitYAny || resolved.hitY
+                remaining -= slice
+
+                if (desiredSpeed > 0f && slice > 0f && (resolved.hitX || resolved.hitY) &&
+                    hypot(movedX, movedY) < desiredSpeed * slice * 0.01f
+                ) {
+                    break
+                }
+
+                anim = if (timeToNextFrame <= slice) {
+                    nextPlayerFrame(anim, inputDir)
+                } else {
+                    anim.copy(
+                        frameElapsedSec = anim.frameElapsedSec + slice * cadence,
+                        frameTravel = Vec2(anim.frameTravel.x + movedX, anim.frameTravel.y + movedY)
+                    )
+                }
             }
         }
 
@@ -660,172 +659,73 @@ class ExplorationEngine(
         MovementAnimMode.TURN -> TURN_FRAME_COUNT
     }
 
-    /**
-     * Weighted bipedal velocity profile per rotoscoped keyframe:
-     * Dips during heel-strike/down weight absorption and pushes smoothly through passing/reach.
-     * Average across the 8-frame WALK cycle is exactly 1.0f.
-     */
-    private fun stepVelocityFactor(mode: MovementAnimMode, frameIndex: Int): Float = when (mode) {
-        MovementAnimMode.IDLE -> 0f
-        MovementAnimMode.START_WALK -> when (frameIndex.coerceIn(0, 3)) {
-            0 -> 0.10f // anticipation crouch & forward lean
-            1 -> 0.36f // lead foot lift
-            2 -> 0.74f // cautious forward probe
-            else -> 0.92f // first weighted footfall
+    private fun stepVelocityFactor(mode: MovementAnimMode, frame: Int): Float = when (mode) {
+        MovementAnimMode.IDLE, MovementAnimMode.TURN -> 0f
+        MovementAnimMode.START_WALK -> when (frame) {
+            0 -> 0f
+            1 -> 0.22f
+            2 -> 0.60f
+            else -> 0.86f
         }
-        MovementAnimMode.WALK -> when (frameIndex.coerceIn(0, 7)) {
-            0, 4 -> 0.86f // heel-strike contact
-            1, 5 -> 0.74f // heavy weight-drop absorption
-            2, 6 -> 1.16f // body passes over planted sole
-            else -> 1.24f // cautious push-off & forward reach
+        MovementAnimMode.WALK -> when (frame % 4) {
+            0 -> 0.86f
+            1 -> 0.74f
+            2 -> 1.16f
+            else -> 1.24f
         }
-        MovementAnimMode.STOP_WALK -> when (frameIndex.coerceIn(0, 3)) {
-            0 -> 0.52f // braking front plant
-            1 -> 0.22f // knee compression deceleration
-            2 -> 0.06f // trailing foot gather
-            else -> 0.00f // grounded settle
-        }
-        MovementAnimMode.TURN -> when (frameIndex.coerceIn(0, 3)) {
-            0 -> 0.12f // head/ears lead while feet anchor
-            1 -> 0.26f // torso twist on ball of foot
-            2 -> 0.58f // step-around recovery
-            else -> 0.86f // grounded commit into new facing
+        MovementAnimMode.STOP_WALK -> when (frame) {
+            0 -> 0.38f
+            1 -> 0.16f
+            else -> 0f
         }
     }
 
-    private fun advancePlayerLocomotion(
-        prevAnim: CharacterAnimationState,
-        currentFacing: Direction8,
-        inputDir: Direction8?,
-        dt: Float
+    private fun selectPlayerLocomotion(
+        anim: CharacterAnimationState,
+        facing: Direction8,
+        inputDir: Direction8?
     ): LocomotionStepResult {
-        var mode = prevAnim.mode
-        var facing = currentFacing
-        var prevDir = prevAnim.previousDirection
-        var frame = prevAnim.frameIndex
-        var elapsed = prevAnim.frameElapsedSec
-
-        // 1. Immediate intent transitions before advancing timer
-        when (mode) {
-            MovementAnimMode.IDLE -> {
-                if (inputDir != null) {
-                    if (isSharpTurn(facing, inputDir)) {
-                        mode = MovementAnimMode.TURN
-                        prevDir = facing
-                        facing = inputDir
-                        frame = 0
-                        elapsed = 0f
-                    } else {
-                        mode = MovementAnimMode.START_WALK
-                        prevDir = facing
-                        facing = inputDir
-                        frame = 0
-                        elapsed = 0f
-                    }
-                }
-            }
-
-            MovementAnimMode.START_WALK -> {
-                if (inputDir == null) {
-                    mode = if (frame >= 2) MovementAnimMode.STOP_WALK else MovementAnimMode.IDLE
-                    frame = if (mode == MovementAnimMode.STOP_WALK) 1 else 0
-                    elapsed = 0f
-                } else if (isSharpTurn(facing, inputDir)) {
-                    mode = MovementAnimMode.TURN
-                    prevDir = facing
-                    facing = inputDir
-                    frame = 0
-                    elapsed = 0f
-                } else {
-                    facing = inputDir
-                }
-            }
-
-            MovementAnimMode.WALK -> {
-                if (inputDir == null) {
-                    mode = MovementAnimMode.STOP_WALK
-                    prevDir = facing
-                    frame = 0
-                    elapsed = 0f
-                } else if (isSharpTurn(facing, inputDir)) {
-                    mode = MovementAnimMode.TURN
-                    prevDir = facing
-                    facing = inputDir
-                    frame = 0
-                    elapsed = 0f
-                } else {
-                    facing = inputDir
-                }
-            }
-
-            MovementAnimMode.STOP_WALK -> {
-                if (inputDir != null) {
-                    if (isSharpTurn(facing, inputDir)) {
-                        mode = MovementAnimMode.TURN
-                        prevDir = facing
-                        facing = inputDir
-                        frame = 0
-                        elapsed = 0f
-                    } else {
-                        mode = MovementAnimMode.START_WALK
-                        prevDir = facing
-                        facing = inputDir
-                        frame = 1
-                        elapsed = 0f
-                    }
-                }
-            }
-
-            MovementAnimMode.TURN -> {
-                // Allow gentle correction while pivoting; finish the rotoscoped pivot naturally
-                if (inputDir != null && !isSharpTurn(facing, inputDir)) {
-                    facing = inputDir
-                }
-            }
+        // Complete the pivot on its original target before accepting another heading.
+        if (anim.mode == MovementAnimMode.TURN || anim.mode == MovementAnimMode.STOP_WALK) {
+            return LocomotionStepResult(anim, facing)
         }
 
-        // 2. Advance discrete sprite frame clock independently of 60 FPS physics
-        elapsed += dt
-        while (true) {
-            val dur = frameDurationFor(mode)
-            if (elapsed < dur) break
-            elapsed -= dur
-            val count = frameCountFor(mode)
-            val nextFrame = frame + 1
-            if (nextFrame < count) {
-                frame = nextFrame
-            } else {
-                when (mode) {
-                    MovementAnimMode.IDLE, MovementAnimMode.WALK -> {
-                        frame = 0
-                    }
-                    MovementAnimMode.START_WALK -> {
-                        mode = MovementAnimMode.WALK
-                        frame = 2 // seamlessly enters passing phase after first weighted footfall
-                    }
-                    MovementAnimMode.STOP_WALK -> {
-                        mode = MovementAnimMode.IDLE
-                        frame = 0
-                    }
-                    MovementAnimMode.TURN -> {
-                        mode = if (inputDir != null) MovementAnimMode.WALK else MovementAnimMode.IDLE
-                        prevDir = facing
-                        frame = 0
-                    }
-                }
-            }
+        val nextFacing = inputDir ?: facing
+        val nextMode = when {
+            inputDir == null && (anim.mode == MovementAnimMode.WALK ||
+                anim.mode == MovementAnimMode.START_WALK && anim.frameIndex >= 2) -> MovementAnimMode.STOP_WALK
+            inputDir == null -> MovementAnimMode.IDLE
+            isSharpTurn(facing, inputDir) -> MovementAnimMode.TURN
+            anim.mode == MovementAnimMode.IDLE -> MovementAnimMode.START_WALK
+            else -> anim.mode
         }
+        val nextAnim = when {
+            nextMode != anim.mode -> CharacterAnimationState(
+                mode = nextMode,
+                direction = nextFacing,
+                previousDirection = facing
+            )
+            nextFacing != facing -> anim.copy(direction = nextFacing, previousDirection = facing)
+            else -> anim
+        }
+        return LocomotionStepResult(nextAnim, nextFacing)
+    }
 
-        return LocomotionStepResult(
-            animation = CharacterAnimationState(
-                mode = mode,
-                direction = facing,
-                frameIndex = frame,
-                frameElapsedSec = elapsed,
-                previousDirection = prevDir
-            ),
-            facing = facing
-        )
+    private fun nextPlayerFrame(
+        anim: CharacterAnimationState,
+        inputDir: Direction8?
+    ): CharacterAnimationState {
+        val nextFrame = anim.frameIndex + 1
+        if (nextFrame < frameCountFor(anim.mode)) {
+            return anim.copy(frameIndex = nextFrame, frameElapsedSec = 0f, frameTravel = Vec2(0f, 0f))
+        }
+        val nextMode = when (anim.mode) {
+            MovementAnimMode.IDLE, MovementAnimMode.WALK -> anim.mode
+            MovementAnimMode.START_WALK -> MovementAnimMode.WALK
+            MovementAnimMode.STOP_WALK -> MovementAnimMode.IDLE
+            MovementAnimMode.TURN -> if (inputDir == null) MovementAnimMode.IDLE else MovementAnimMode.WALK
+        }
+        return CharacterAnimationState(mode = nextMode, direction = anim.direction)
     }
 
     private fun updateCamera(
@@ -889,7 +789,6 @@ class ExplorationEngine(
         const val CAUTIOUS_GAIT_SPEED_SCALE = 0.64f
         const val MAX_FRAME_DT_SEC = 0.1f
         const val MAX_SUBSTEP_SEC = 1f / 120f
-        const val MOVEMENT_EPSILON = 0.0005f
         const val COLLISION_SKIN = 0.0005f
 
         const val IDLE_FRAME_COUNT = 6
@@ -897,13 +796,13 @@ class ExplorationEngine(
         const val START_WALK_FRAME_COUNT = 4
         const val START_WALK_FRAME_DURATION_SEC = 0.075f
         const val WALK_FRAME_COUNT = 8
-        const val WALK_FRAME_DURATION_SEC = 0.105f
+        const val WALK_FRAME_DURATION_SEC = 0.0625f
         const val STOP_WALK_FRAME_COUNT = 4
         const val STOP_WALK_FRAME_DURATION_SEC = 0.072f
         const val TURN_FRAME_COUNT = 4
-        const val TURN_FRAME_DURATION_SEC = 0.068f
+        const val TURN_FRAME_DURATION_SEC = 0.048f
 
-        const val SHARP_TURN_MAX_DOT = 0.05f // >= ~87 deg triggers rotoscoped pivot turn
+        const val SHARP_TURN_MAX_DOT = 0.05f
         const val FLASHLIGHT_TRANSITION_SEC = 0.11f
         const val CAMERA_LOOKAHEAD_LIT = 0.52f
         const val CAMERA_LOOKAHEAD_DARK = 0.20f

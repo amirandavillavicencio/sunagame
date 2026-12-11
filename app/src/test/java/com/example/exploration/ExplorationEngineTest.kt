@@ -79,7 +79,7 @@ class ExplorationEngineTest {
 
     @Test
     fun movementSupportsAllEightDirectionsWithNormalizedSpeedAndDeadzone() {
-        val scene = openArenaScene()
+        val scene = openArenaScene().copy(obstacles = emptyList())
         val testVectors = mapOf(
             Direction8.NORTH to Vec2(0f, -1f),
             Direction8.NORTH_EAST to Vec2(1f, -1f),
@@ -104,8 +104,8 @@ class ExplorationEngineTest {
             assertEquals("Mode should settle into WALK for $expectedDir", MovementAnimMode.WALK, engine.state.animation.mode)
 
             val start = engine.state.playerPosition
-            // Measure one full 8-frame rotoscoped walk cycle (8 * 0.105s = 0.84s -> 50 frames @ 60fps)
-            repeat(50) {
+            val ticksPerCycle = 30
+            repeat(ticksPerCycle) {
                 engine.step(stick.x, stick.y, 1f / 60f)
             }
             val end = engine.state.playerPosition
@@ -118,7 +118,7 @@ class ExplorationEngineTest {
             assertEquals("Mode stays WALK for $expectedDir", MovementAnimMode.WALK, engine.state.animation.mode)
             assertEquals(
                 "Cautious travel distance for $expectedDir must match grounded gait (no diagonal boost)",
-                cautiousSteadySpeed * (50f / 60f),
+                cautiousSteadySpeed * (ticksPerCycle / 60f),
                 dist,
                 0.15f
             )
@@ -240,6 +240,44 @@ class ExplorationEngineTest {
         assertTrue("Stopping must play STOP_WALK braking sequence", MovementAnimMode.STOP_WALK in stopAndIdleModes)
         assertTrue("Must settle into IDLE", MovementAnimMode.IDLE in stopAndIdleModes)
         assertEquals((0 until ExplorationEngine.IDLE_FRAME_COUNT).toSet(), seenIdleFrames)
+    }
+
+    @Test
+    fun playerDrawingHoldsItsGroundAnchorDuringExposureAndPivotsInPlace() {
+        val scene = openArenaScene().copy(obstacles = emptyList())
+        val engine = ExplorationEngine(scene)
+        assertTrue(engine.restorePosition(10f, 10f, Direction8.EAST))
+        repeat(42) { engine.step(0.55f, 0f, 1f / 60f) }
+
+        var heldWalkFrames = 0
+        repeat(36) {
+            val before = engine.state
+            val after = engine.step(0.55f, 0f, 1f / 60f)
+            if (before.animation.mode == MovementAnimMode.WALK &&
+                after.animation.mode == MovementAnimMode.WALK &&
+                before.animation.frameIndex == after.animation.frameIndex
+            ) {
+                assertTrue(after.playerPosition.x > before.playerPosition.x)
+                assertEquals(
+                    before.playerPosition.x - before.animation.frameTravel.x,
+                    after.playerPosition.x - after.animation.frameTravel.x,
+                    0.00001f
+                )
+                heldWalkFrames++
+            }
+        }
+        assertTrue(heldWalkFrames > 0)
+
+        val turnOrigin = engine.state.playerPosition
+        val turnFrames = mutableSetOf<Int>()
+        repeat(18) {
+            val state = engine.step(-1f, 0f, 1f / 60f)
+            if (state.animation.mode == MovementAnimMode.TURN) {
+                assertEquals(turnOrigin, state.playerPosition)
+                turnFrames += state.animation.frameIndex
+            }
+        }
+        assertEquals((0 until ExplorationEngine.TURN_FRAME_COUNT).toSet(), turnFrames)
     }
 
     @Test

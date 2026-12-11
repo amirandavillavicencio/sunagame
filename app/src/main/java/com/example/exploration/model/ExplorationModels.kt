@@ -269,7 +269,8 @@ data class CharacterAnimationState(
     val direction: Direction8 = Direction8.SOUTH,
     val frameIndex: Int = 0,
     val frameElapsedSec: Float = 0f,
-    val previousDirection: Direction8 = direction
+    val previousDirection: Direction8 = direction,
+    val frameTravel: Vec2 = Vec2(0f, 0f)
 )
 
 data class CollisionFlags(
