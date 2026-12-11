@@ -22,20 +22,20 @@ internal object SunaExplorationFrames {
     }
 
     private val side = arrayOf(
-        110 to 72, 109 to 73, 109 to 78, 106 to 79,
-        109 to 78, 107 to 75, 112 to 78, 115 to 79,
-        109 to 79, 104 to 77, 116 to 78, 110 to 78,
-        113 to 79, 107 to 80, 102 to 79, 98 to 79
+        98 to 56, 101 to 59, 100 to 61, 98 to 61,
+        113 to 59, 105 to 58, 98 to 59, 98 to 60,
+        107 to 62, 105 to 64, 104 to 59, 99 to 58,
+        98 to 61, 100 to 55, 97 to 56, 94 to 57
     )
     private val front = arrayOf(
-        84 to 86, 82 to 91, 85 to 82, 81 to 77,
-        84 to 95, 79 to 92, 79 to 81, 79 to 67,
-        83 to 96, 79 to 87, 79 to 76, 79 to 62
+        83 to 63, 83 to 64, 83 to 63, 83 to 64,
+        83 to 78, 83 to 66, 83 to 55, 83 to 41,
+        83 to 81, 83 to 65, 83 to 54, 83 to 40
     )
     private val back = arrayOf(
-        80 to 70, 80 to 75, 83 to 68, 80 to 68,
-        80 to 54, 80 to 75, 80 to 86, 80 to 99,
-        79 to 55, 79 to 69, 79 to 80, 79 to 93
+        71 to 66, 70 to 68, 70 to 66, 70 to 66,
+        71 to 54, 71 to 68, 71 to 79, 71 to 92,
+        71 to 55, 70 to 68, 70 to 79, 70 to 92
     )
     private val idle = intArrayOf(0, 1, 1, 0, 0, 0)
     private val start = intArrayOf(0, 2, 3, 4)
