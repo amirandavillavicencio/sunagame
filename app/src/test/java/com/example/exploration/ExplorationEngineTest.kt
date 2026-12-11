@@ -104,7 +104,7 @@ class ExplorationEngineTest {
             assertEquals("Mode should settle into WALK for $expectedDir", MovementAnimMode.WALK, engine.state.animation.mode)
 
             val start = engine.state.playerPosition
-            val ticksPerCycle = 30
+            val ticksPerCycle = 36
             repeat(ticksPerCycle) {
                 engine.step(stick.x, stick.y, 1f / 60f)
             }
@@ -161,7 +161,7 @@ class ExplorationEngineTest {
         )
         assertTrue(
             "Cautious survival gait should travel deliberately slower than arcade base speed, got $actualTravel",
-            actualTravel in 2.0f..(scene.playerSpeedUnitsPerSec * 0.72f)
+            actualTravel in (scene.playerSpeedUnitsPerSec * 0.28f)..(scene.playerSpeedUnitsPerSec * 0.40f)
         )
     }
 
@@ -351,7 +351,7 @@ class ExplorationEngineTest {
         assertTrue(initialCam.y >= halfViewH - 0.01f)
 
         // Move character toward the middle-right corridor through the central gap (y ~ 9)
-        repeat(160) {
+        repeat(290) {
             engine.step(1f, 0f, 1f / 60f, viewportAspectRatio = aspect)
         }
 

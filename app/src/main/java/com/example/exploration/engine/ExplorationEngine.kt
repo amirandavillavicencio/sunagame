@@ -786,7 +786,7 @@ class ExplorationEngine(
     companion object {
         const val INPUT_DEADZONE = 0.15f
         const val MIN_THROTTLE_SPEED_SCALE = 0.38f
-        const val CAUTIOUS_GAIT_SPEED_SCALE = 0.64f
+        const val CAUTIOUS_GAIT_SPEED_SCALE = 0.40f
         const val MAX_FRAME_DT_SEC = 0.1f
         const val MAX_SUBSTEP_SEC = 1f / 120f
         const val COLLISION_SKIN = 0.0005f
@@ -796,7 +796,7 @@ class ExplorationEngine(
         const val START_WALK_FRAME_COUNT = 4
         const val START_WALK_FRAME_DURATION_SEC = 0.075f
         const val WALK_FRAME_COUNT = 8
-        const val WALK_FRAME_DURATION_SEC = 0.0625f
+        const val WALK_FRAME_DURATION_SEC = 0.075f
         const val STOP_WALK_FRAME_COUNT = 4
         const val STOP_WALK_FRAME_DURATION_SEC = 0.072f
         const val TURN_FRAME_COUNT = 4
