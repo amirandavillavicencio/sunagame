@@ -1,0 +1,88 @@
+{
+  "contentVersion": 1,
+  "evidences": [
+    {
+      "id": "clue_test_01",
+      "category": "CLUE",
+      "title": "Pista de Prueba 01",
+      "summary": "Registro provisional de pista para verificación del cuaderno.",
+      "bodyText": "Contenido provisional de pista (ID: clue_test_01). El texto narrativo definitivo se cargará desde archivo externo.",
+      "isImportant": true,
+      "grantsFlag": "flag_clue_test_01"
+    },
+    {
+      "id": "doc_test_01",
+      "category": "DOCUMENT",
+      "title": "Documento de Prueba 01",
+      "summary": "Documento provisional de prueba para verificación de condiciones.",
+      "bodyText": "Contenido provisional de documento (ID: doc_test_01). Referencia técnica de código de prueba: 4072.",
+      "isImportant": false,
+      "grantsFlag": "flag_doc_test_01"
+    },
+    {
+      "id": "evidence_test_01",
+      "category": "EVIDENCE",
+      "title": "Evidencia de Prueba 01",
+      "summary": "Evidencia provisional de prueba con recompensa de experiencia.",
+      "bodyText": "Contenido provisional de evidencia (ID: evidence_test_01). Reemplazar posteriormente con contenido definitivo.",
+      "isImportant": true,
+      "grantsFlag": "flag_evidence_test_01"
+    },
+    {
+      "id": "evidence_puzzle_reward_01",
+      "category": "EVIDENCE",
+      "title": "Registro Desbloqueado 01",
+      "summary": "Evidencia otorgada al resolver el acertijo numérico de prueba.",
+      "bodyText": "Contenido provisional otorgado al completar puzzle_code_01. Secuencia de prueba: A -> C -> B.",
+      "isImportant": false,
+      "grantsFlag": "flag_puzzle_reward_01"
+    }
+  ],
+  "keys": [
+    {
+      "id": "key_test_01",
+      "name": "Llave de Prueba 01",
+      "description": "Llave provisional configurada por JSON para desbloquear door_east_wing.",
+      "grantsFlag": "flag_has_key_test_01"
+    }
+  ],
+  "inspections": [
+    {
+      "id": "inspect_point_01",
+      "title": "Punto de Inspección 01",
+      "description": "Elemento inspeccionable provisional del escenario de prueba. Registra clue_test_01 al examinarse.",
+      "unlocksEvidenceId": "clue_test_01",
+      "grantsFlag": "flag_inspected_01",
+      "isMilestone": false
+    }
+  ],
+  "puzzles": [
+    {
+      "id": "puzzle_code_01",
+      "title": "Panel Numérico de Prueba",
+      "promptText": "Acertijo configurable tipo CODE_LOCK (4 dígitos). Introduce el código configurado externamente.",
+      "mechanic": "CODE_LOCK",
+      "codeLength": 4,
+      "solutionCode": "4072",
+      "rewardFlag": "flag_puzzle_code_01_solved",
+      "rewardEvidenceId": "evidence_puzzle_reward_01"
+    },
+    {
+      "id": "puzzle_seq_01",
+      "title": "Mecanismo de Secuencia de Prueba",
+      "promptText": "Acertijo configurable tipo SEQUENCE. Selecciona los interruptores en el orden configurado externamente.",
+      "mechanic": "SEQUENCE",
+      "options": [
+        { "id": "OPT_A", "label": "SÍMBOLO A" },
+        { "id": "OPT_B", "label": "SÍMBOLO B" },
+        { "id": "OPT_C", "label": "SÍMBOLO C" }
+      ],
+      "solutionSequence": ["OPT_A", "OPT_C", "OPT_B"],
+      "unlockCondition": {
+        "type": "HAS_FLAG",
+        "id": "flag_doc_test_01"
+      },
+      "rewardFlag": "flag_zone_test_unlocked"
+    }
+  ]
+}

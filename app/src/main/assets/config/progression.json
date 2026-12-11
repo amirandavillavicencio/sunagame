@@ -1,0 +1,19 @@
+{
+  "startingLevel": 1,
+  "attributePointsPerLevel": 1,
+  "vitalityMaxHpPerPoint": 10,
+  "aimWeaponBaseDamagePerPoint": 2,
+  "defenseDamageReductionPerPoint": 2,
+  "defenseMinDamageTaken": 1,
+  "luckBaseSpecialCardChance": 0.08,
+  "luckSpecialCardChancePerPoint": 0.06,
+  "luckMaxSpecialCardChance": 0.65,
+  "specialCardRanks": [
+    "ACE",
+    "KING",
+    "QUEEN",
+    "JACK"
+  ],
+  "intelligenceComboMultiplierPerPoint": 0.12,
+  "medicineHealBonusPercentPerPoint": 0.15
+}

@@ -1,0 +1,26 @@
+{
+  "xpToNextLevel": [
+    100,
+    140,
+    190,
+    250,
+    320,
+    400,
+    500,
+    620,
+    760,
+    920
+  ],
+  "overflowLevelStepXp": 180,
+  "defaultEnemyXp": 50,
+  "enemyXpRewards": {
+    "nurse_hollow": 60,
+    "patient_restraint": 90,
+    "surgeon_faceless": 130
+  },
+  "investigationXpRewards": {
+    "CLUE_DISCOVERED": 25,
+    "PUZZLE_SOLVED": 55,
+    "INVESTIGATION_MILESTONE": 80
+  }
+}

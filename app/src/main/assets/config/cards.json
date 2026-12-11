@@ -1,0 +1,17 @@
+{
+  "ranks": [
+    { "id": "ACE", "symbol": "A", "order": 1, "damageBonus": 6 },
+    { "id": "TWO", "symbol": "2", "order": 2, "damageBonus": 1 },
+    { "id": "THREE", "symbol": "3", "order": 3, "damageBonus": 1 },
+    { "id": "FOUR", "symbol": "4", "order": 4, "damageBonus": 2 },
+    { "id": "FIVE", "symbol": "5", "order": 5, "damageBonus": 2 },
+    { "id": "SIX", "symbol": "6", "order": 6, "damageBonus": 3 },
+    { "id": "SEVEN", "symbol": "7", "order": 7, "damageBonus": 3 },
+    { "id": "EIGHT", "symbol": "8", "order": 8, "damageBonus": 4 },
+    { "id": "NINE", "symbol": "9", "order": 9, "damageBonus": 4 },
+    { "id": "TEN", "symbol": "10", "order": 10, "damageBonus": 5 },
+    { "id": "JACK", "symbol": "J", "order": 11, "damageBonus": 5 },
+    { "id": "QUEEN", "symbol": "Q", "order": 12, "damageBonus": 5 },
+    { "id": "KING", "symbol": "K", "order": 13, "damageBonus": 5 }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "sceneId": "provisional_test_annex",
+  "interactables": [
+    {
+      "id": "door_annex_central",
+      "type": "DOOR",
+      "label": "Puerta Divisoria Anexo",
+      "x": 8.15,
+      "y": 4.5,
+      "width": 0.7,
+      "height": 2.0,
+      "interactionRadius": 1.35,
+      "startsOpen": false,
+      "blocksWhenClosed": true
+    },
+    {
+      "id": "ammo_pistol_annex_01",
+      "type": "AMMO_BOX",
+      "label": "Caja 9mm Anexo",
+      "x": 2.0,
+      "y": 2.0,
+      "width": 0.85,
+      "height": 0.7,
+      "interactionRadius": 1.3,
+      "weaponId": "PISTOL",
+      "ammoCount": 3
+    },
+    {
+      "id": "med_bandage_annex_01",
+      "type": "MEDICAL_SUPPLY",
+      "label": "Vendaje Anexo",
+      "x": 12.2,
+      "y": 9.2,
+      "width": 0.75,
+      "height": 0.7,
+      "interactionRadius": 1.3,
+      "healingItemType": "BANDAGE",
+      "quantity": 1
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "sceneId": "provisional_test_stage",
+  "enemies": [
+    {
+      "id": "enemy_west_nurse",
+      "combatEnemyId": "nurse_hollow",
+      "archetype": "NURSE",
+      "label": "Enfermera Sin Pulso",
+      "spawn": { "x": 6.4, "y": 2.5 },
+      "patrolSpeed": 1.85,
+      "chaseSpeed": 3.15,
+      "detectionRadius": 4.2,
+      "loseSightRadius": 6.2,
+      "alertDurationSec": 0.34,
+      "patrolPauseSec": 0.5,
+      "colliderHalfWidth": 0.34,
+      "colliderHalfHeight": 0.34,
+      "contactRadius": 0.72,
+      "waypoints": [
+        { "x": 6.4, "y": 2.5 },
+        { "x": 2.4, "y": 2.5 },
+        { "x": 6.4, "y": 2.5 },
+        { "x": 6.4, "y": 6.2 }
+      ]
+    },
+    {
+      "id": "enemy_center_patient",
+      "combatEnemyId": "patient_restraint",
+      "archetype": "PATIENT",
+      "label": "Paciente de Contención",
+      "spawn": { "x": 15.5, "y": 6.4 },
+      "patrolSpeed": 1.65,
+      "chaseSpeed": 3.85,
+      "detectionRadius": 4.9,
+      "loseSightRadius": 7.2,
+      "alertDurationSec": 0.30,
+      "patrolPauseSec": 0.55,
+      "colliderHalfWidth": 0.38,
+      "colliderHalfHeight": 0.38,
+      "contactRadius": 0.78,
+      "waypoints": [
+        { "x": 15.5, "y": 6.4 },
+        { "x": 15.5, "y": 11.2 },
+        { "x": 10.3, "y": 11.2 },
+        { "x": 10.3, "y": 6.4 }
+      ]
+    },
+    {
+      "id": "enemy_east_surgeon",
+      "combatEnemyId": "surgeon_faceless",
+      "archetype": "SURGEON",
+      "label": "Cirujano del Sótano",
+      "spawn": { "x": 23.6, "y": 10.4 },
+      "patrolSpeed": 2.15,
+      "chaseSpeed": 3.55,
+      "detectionRadius": 5.6,
+      "loseSightRadius": 7.8,
+      "alertDurationSec": 0.28,
+      "patrolPauseSec": 0.40,
+      "colliderHalfWidth": 0.36,
+      "colliderHalfHeight": 0.36,
+      "contactRadius": 0.76,
+      "waypoints": [
+        { "x": 23.6, "y": 10.4 },
+        { "x": 23.6, "y": 15.4 },
+        { "x": 19.1, "y": 15.4 },
+        { "x": 19.1, "y": 10.4 }
+      ]
+    }
+  ]
+}

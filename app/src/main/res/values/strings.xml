@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Suna Detective</string>
+    <string name="combat_fire">DISPARAR</string>
+    <string name="combat_parry">PARRY</string>
+    <string name="combat_parry_cost">PARRY (-1 CARTA)</string>
+    <string name="combat_clear">LIMPIAR</string>
+    <string name="combat_deck_dossier">EXPEDIENTE</string>
+    <string name="combat_jokers_title">RELIQUIAS / JOKERS</string>
+    <string name="combat_next_encounter">SIGUIENTE ENCUENTRO</string>
+    <string name="combat_new_run">NUEVA PRUEBA</string>
+    <string name="combat_victory_title">AMENAZA NEUTRALIZADA</string>
+    <string name="combat_defeat_title">SEÑAL VITAL PERDIDA</string>
+    <string name="combat_no_ammo_melee">CULATAZO (SIN MUNICIÓN)</string>
+    <string name="combat_weapon_pistol">PISTOLA 9MM</string>
+    <string name="combat_weapon_shotgun">ESCOPETA M870</string>
+    <string name="cd_toggle_sound">Alternar efectos de sonido</string>
+    <string name="cd_open_dossier">Abrir expediente de munición y jokers</string>
+    <string name="cd_open_inventory">Abrir inventario general</string>
+    <string name="cd_open_attributes">Abrir ficha de nivel y atributos</string>
+    <string name="combat_attributes_title">ATRIBUTOS</string>
+    <string name="cd_enemy_sprite">Enemigo en primera persona</string>
+    <string name="cd_hospital_background">Pasillo del hospital abandonado</string>
+    <string name="cd_equipped_weapon">Arma equipada en primera persona</string>
+    <string name="cd_save_corrupted_warning">Advertencia de archivo de guardado dañado</string>
+    <string name="menu_continue_game">CONTINUAR</string>
+    <string name="menu_new_game">NUEVA PARTIDA</string>
+    <string name="menu_return_title">MENÚ</string>
+    <string name="action_save_manual">GUARDAR</string>
+    <string name="save_menu_subtitle">ARCHIVO FORENSE LOCAL · PERSISTENCIA SIN CONEXIÓN</string>
+    <string name="save_no_file_title">SIN PARTIDA GUARDADA</string>
+    <string name="save_no_file_desc">El progreso se guarda automáticamente al finalizar cada combate y manualmente fuera de enfrentamientos.</string>
+    <string name="save_corrupted_title">GUARDADO LOCAL DAÑADO</string>
+    <string name="save_corrupted_hint">Inicia una nueva partida para reemplazar el registro dañado.</string>
+    <string name="save_rules_footnote">El guardado conserva exactamente tu salud, atributos, armas, manos, reservas, jokers y suministros.</string>
+    <string name="cd_virtual_joystick">Joystick virtual táctil para mover al detective en ocho direcciones</string>
+    <string name="exploration_return">VOLVER A EXPLORAR</string>
+    <string name="transition_hostile_contact">CONTACTO HOSTIL</string>
+    <string name="transition_returning_sector">REGRESANDO AL SECTOR</string>
+    <string name="notebook_title">CUADERNO DE INVESTIGACIÓN</string>
+    <string name="cd_open_notebook">Abrir cuaderno de investigación</string>
+    <string name="action_close">CERRAR</string>
+    <string name="cd_toggle_flashlight_on">Encender linterna de Suna</string>
+    <string name="cd_toggle_flashlight_off">Apagar linterna de Suna</string>
+</resources>

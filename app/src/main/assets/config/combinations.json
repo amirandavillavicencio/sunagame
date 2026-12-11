@@ -1,0 +1,46 @@
+{
+  "combinations": [
+    {
+      "type": "SINGLE",
+      "displayName": "Carta Individual",
+      "shortLabel": "INDIVIDUAL",
+      "flatBonus": 0,
+      "multiplier": 1.0
+    },
+    {
+      "type": "PAIR",
+      "displayName": "Par",
+      "shortLabel": "PAR",
+      "flatBonus": 3,
+      "multiplier": 1.35
+    },
+    {
+      "type": "THREE_OF_A_KIND",
+      "displayName": "Trío",
+      "shortLabel": "TRÍO",
+      "flatBonus": 8,
+      "multiplier": 1.85
+    },
+    {
+      "type": "STRAIGHT_FLUSH_3",
+      "displayName": "Escalera del Mismo Palo (3)",
+      "shortLabel": "ESCALERA ×3",
+      "flatBonus": 12,
+      "multiplier": 2.35
+    },
+    {
+      "type": "STRAIGHT_FLUSH_4",
+      "displayName": "Escalera del Mismo Palo (4)",
+      "shortLabel": "ESCALERA ×4",
+      "flatBonus": 18,
+      "multiplier": 3.0
+    },
+    {
+      "type": "STRAIGHT_FLUSH_5",
+      "displayName": "Escalera del Mismo Palo (5)",
+      "shortLabel": "ESCALERA ×5",
+      "flatBonus": 26,
+      "multiplier": 3.8
+    }
+  ]
+}

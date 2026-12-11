@@ -1,0 +1,23 @@
+{
+  "worldId": "provisional_world_v1",
+  "startSceneId": "provisional_test_stage",
+  "startEntryPointId": "entry_stage_start",
+  "scenes": [
+    {
+      "sceneId": "provisional_test_stage",
+      "scenePath": "exploration/provisional_test_stage.json",
+      "interactablesPath": "exploration/provisional_test_stage_interactables.json",
+      "enemiesPath": "exploration/provisional_test_stage_enemies.json",
+      "investigationNodesPath": "exploration/provisional_test_stage_investigation_nodes.json",
+      "transitionsPath": "exploration/provisional_test_stage_transitions.json"
+    },
+    {
+      "sceneId": "provisional_test_annex",
+      "scenePath": "exploration/provisional_test_annex.json",
+      "interactablesPath": "exploration/provisional_test_annex_interactables.json",
+      "enemiesPath": "exploration/provisional_test_annex_enemies.json",
+      "investigationNodesPath": null,
+      "transitionsPath": "exploration/provisional_test_annex_transitions.json"
+    }
+  ]
+}

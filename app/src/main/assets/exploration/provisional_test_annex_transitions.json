@@ -1,0 +1,48 @@
+{
+  "sceneId": "provisional_test_annex",
+  "sectorId": "sector_anexo",
+  "floorLevel": 2,
+  "floorLabel": "P2",
+  "entryPoints": [
+    {
+      "id": "entry_annex_south",
+      "label": "Entrada Sur Anexo P2",
+      "x": 4.0,
+      "y": 9.0,
+      "facing": "NORTH"
+    },
+    {
+      "id": "entry_annex_north",
+      "label": "Entrada Norte Anexo P2",
+      "x": 12.6,
+      "y": 2.3,
+      "facing": "WEST"
+    }
+  ],
+  "exits": [
+    {
+      "id": "exit_annex_to_stage_main",
+      "label": "Regreso a Sector 0 (P1)",
+      "transitionCategory": "FLOOR",
+      "x": 3.3,
+      "y": 9.9,
+      "width": 1.4,
+      "height": 0.85,
+      "interactionRadius": 1.4,
+      "targetSceneId": "provisional_test_stage",
+      "targetEntryPointId": "entry_stage_from_annex_main"
+    },
+    {
+      "id": "exit_annex_to_stage_east",
+      "label": "Compuerta a Ala Este (P1)",
+      "transitionCategory": "SECTOR",
+      "x": 13.7,
+      "y": 1.7,
+      "width": 0.9,
+      "height": 1.3,
+      "interactionRadius": 1.4,
+      "targetSceneId": "provisional_test_stage",
+      "targetEntryPointId": "entry_stage_from_annex_locked"
+    }
+  ]
+}

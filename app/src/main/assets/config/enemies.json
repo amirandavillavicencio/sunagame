@@ -1,0 +1,46 @@
+{
+  "enemies": [
+    {
+      "id": "nurse_hollow",
+      "name": "Enfermera Sin Pulso",
+      "archetype": "NURSE",
+      "maxHp": 140,
+      "attackDamage": 18,
+      "telegraphDurationMs": 1650,
+      "parryWindowStart": 0.56,
+      "parryWindowEnd": 0.80,
+      "corridorScene": "WARD",
+      "attackLabel": "TAJO DE BISTURÍ",
+      "wardTag": "PABELLÓN 3B",
+      "actionPattern": ["PREPARE", "ATTACK"]
+    },
+    {
+      "id": "patient_restraint",
+      "name": "Paciente de Contención",
+      "archetype": "PATIENT",
+      "maxHp": 190,
+      "attackDamage": 24,
+      "telegraphDurationMs": 1450,
+      "parryWindowStart": 0.59,
+      "parryWindowEnd": 0.81,
+      "corridorScene": "WARD",
+      "attackLabel": "EMBESTIDA BRUTAL",
+      "wardTag": "AISLAMIENTO",
+      "actionPattern": ["PREPARE", "ATTACK"]
+    },
+    {
+      "id": "surgeon_faceless",
+      "name": "Cirujano del Sótano",
+      "archetype": "SURGEON",
+      "maxHp": 250,
+      "attackDamage": 29,
+      "telegraphDurationMs": 1350,
+      "parryWindowStart": 0.62,
+      "parryWindowEnd": 0.82,
+      "corridorScene": "MORGUE",
+      "attackLabel": "SIERRA QUIRÚRGICA",
+      "wardTag": "MORGUE -2",
+      "actionPattern": ["PREPARE", "ATTACK"]
+    }
+  ]
+}

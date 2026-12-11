@@ -1,0 +1,32 @@
+{
+  "sceneId": "provisional_test_annex",
+  "displayName": "ESCENARIO PROVISIONAL · ANEXO P2",
+  "sectorId": "sector_anexo",
+  "floorLevel": 2,
+  "floorLabel": "P2",
+  "worldWidth": 16.0,
+  "worldHeight": 12.0,
+  "tileSizeWorld": 1.0,
+  "spawn": {
+    "x": 4.0,
+    "y": 9.0
+  },
+  "player": {
+    "speedUnitsPerSec": 4.8,
+    "colliderHalfWidth": 0.34,
+    "colliderHalfHeight": 0.34
+  },
+  "camera": {
+    "followSpeed": 8.5,
+    "visibleTilesY": 9.5
+  },
+  "obstacles": [
+    { "id": "annex_wall_north", "kind": "WALL", "x": 0.0, "y": 0.0, "width": 16.0, "height": 1.0 },
+    { "id": "annex_wall_south", "kind": "WALL", "x": 0.0, "y": 11.0, "width": 16.0, "height": 1.0 },
+    { "id": "annex_wall_west", "kind": "WALL", "x": 0.0, "y": 1.0, "width": 1.0, "height": 10.0 },
+    { "id": "annex_wall_east", "kind": "WALL", "x": 15.0, "y": 1.0, "width": 1.0, "height": 10.0 },
+    { "id": "annex_partition_top", "kind": "WALL", "x": 8.0, "y": 1.0, "width": 1.0, "height": 3.5 },
+    { "id": "annex_partition_bottom", "kind": "WALL", "x": 8.0, "y": 6.5, "width": 1.0, "height": 4.5 },
+    { "id": "annex_pillar_west", "kind": "OBSTACLE", "x": 3.4, "y": 3.5, "width": 1.5, "height": 1.5 }
+  ]
+}

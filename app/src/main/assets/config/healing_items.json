@@ -1,0 +1,28 @@
+{
+  "healingItems": [
+    {
+      "id": "BANDAGE",
+      "name": "Vendaje",
+      "shortName": "VENDAJE",
+      "healAmount": 15,
+      "initialCount": 1,
+      "description": "Gasa estéril de emergencia. Recupera 15 HP."
+    },
+    {
+      "id": "PAINKILLERS",
+      "name": "Analgésicos",
+      "shortName": "ANALGÉSICOS",
+      "healAmount": 30,
+      "initialCount": 1,
+      "description": "Frasco clínico de analgésicos. Recupera 30 HP."
+    },
+    {
+      "id": "MEDKIT",
+      "name": "Botiquín",
+      "shortName": "BOTIQUÍN",
+      "healAmount": 60,
+      "initialCount": 1,
+      "description": "Botiquín hospitalario completo. Recupera 60 HP."
+    }
+  ]
+}

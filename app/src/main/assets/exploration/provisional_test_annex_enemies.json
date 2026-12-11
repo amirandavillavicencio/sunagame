@@ -1,0 +1,27 @@
+{
+  "sceneId": "provisional_test_annex",
+  "enemies": [
+    {
+      "id": "enemy_annex_nurse_01",
+      "combatEnemyId": "nurse_hollow",
+      "archetype": "NURSE",
+      "label": "Amenaza Anexo 01",
+      "spawn": { "x": 11.4, "y": 5.5 },
+      "patrolSpeed": 1.75,
+      "chaseSpeed": 3.05,
+      "detectionRadius": 3.8,
+      "loseSightRadius": 5.8,
+      "alertDurationSec": 0.34,
+      "patrolPauseSec": 0.5,
+      "colliderHalfWidth": 0.34,
+      "colliderHalfHeight": 0.34,
+      "contactRadius": 0.72,
+      "waypoints": [
+        { "x": 11.4, "y": 5.5 },
+        { "x": 11.4, "y": 8.2 },
+        { "x": 13.6, "y": 8.2 },
+        { "x": 13.6, "y": 5.5 }
+      ]
+    }
+  ]
+}

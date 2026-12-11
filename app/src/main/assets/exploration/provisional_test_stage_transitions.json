@@ -1,0 +1,63 @@
+{
+  "sceneId": "provisional_test_stage",
+  "sectorId": "sector_0",
+  "floorLevel": 1,
+  "floorLabel": "P1",
+  "entryPoints": [
+    {
+      "id": "entry_stage_start",
+      "label": "Inicio Sector 0",
+      "x": 4.5,
+      "y": 9.0,
+      "facing": "SOUTH"
+    },
+    {
+      "id": "entry_stage_from_annex_main",
+      "label": "Llegada desde Anexo P2",
+      "x": 5.7,
+      "y": 14.9,
+      "facing": "NORTH"
+    },
+    {
+      "id": "entry_stage_from_annex_locked",
+      "label": "Llegada Ala Este desde Anexo",
+      "x": 23.1,
+      "y": 13.0,
+      "facing": "WEST"
+    }
+  ],
+  "exits": [
+    {
+      "id": "exit_stage_to_annex_main",
+      "label": "Acceso Anexo P2",
+      "transitionCategory": "FLOOR",
+      "x": 5.0,
+      "y": 15.8,
+      "width": 1.4,
+      "height": 0.9,
+      "interactionRadius": 1.4,
+      "targetSceneId": "provisional_test_annex",
+      "targetEntryPointId": "entry_annex_south"
+    },
+    {
+      "id": "exit_stage_to_annex_locked",
+      "label": "Compuerta Secundaria P2",
+      "transitionCategory": "SECTOR",
+      "x": 23.8,
+      "y": 12.3,
+      "width": 0.9,
+      "height": 1.4,
+      "interactionRadius": 1.4,
+      "targetSceneId": "provisional_test_annex",
+      "targetEntryPointId": "entry_annex_north",
+      "unlockCondition": {
+        "type": "ALL_OF",
+        "conditions": [
+          { "type": "HAS_KEY", "id": "key_test_01" },
+          { "type": "SOLVED_PUZZLE", "id": "puzzle_code_01" }
+        ]
+      },
+      "lockHint": "Acceso restringido · Requiere Llave de Prueba 01 y Panel Numérico"
+    }
+  ]
+}

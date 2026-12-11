@@ -1,0 +1,70 @@
+{
+  "jokers": [
+    {
+      "id": "joker_forense",
+      "name": "El Forense",
+      "code": "J-01",
+      "ruleType": "SUIT_DARK_BONUS",
+      "flatBonus": 4,
+      "multiplier": 1.0,
+      "threshold": 0,
+      "defaultEquipped": true,
+      "description": "+4 daño por jugada que incluya Picas (♠) o Tréboles (♣)."
+    },
+    {
+      "id": "joker_hemorragia",
+      "name": "Hemorragia",
+      "code": "J-02",
+      "ruleType": "SUIT_RED_MULT",
+      "flatBonus": 0,
+      "multiplier": 1.2,
+      "threshold": 0,
+      "defaultEquipped": true,
+      "description": "×1.2 daño si disparas al menos una carta roja (♥ / ♦)."
+    },
+    {
+      "id": "joker_calibre_doble",
+      "name": "Calibre Doble",
+      "code": "J-03",
+      "ruleType": "PAIR_OR_TRIO_BOOST",
+      "flatBonus": 5,
+      "multiplier": 1.2,
+      "threshold": 0,
+      "defaultEquipped": true,
+      "description": "+5 daño y ×1.2 al disparar un Par o un Trío."
+    },
+    {
+      "id": "joker_escalpelo",
+      "name": "Pulso Escalpelo",
+      "code": "J-04",
+      "ruleType": "STRAIGHT_FLUSH_BOOST",
+      "flatBonus": 8,
+      "multiplier": 1.35,
+      "threshold": 0,
+      "defaultEquipped": false,
+      "description": "+8 daño y ×1.35 al disparar Escalera del mismo palo."
+    },
+    {
+      "id": "joker_ultimo_aliento",
+      "name": "Último Aliento",
+      "code": "J-05",
+      "ruleType": "LOW_AMMO_OR_HP_MULT",
+      "flatBonus": 0,
+      "multiplier": 1.3,
+      "threshold": 8,
+      "defaultEquipped": false,
+      "description": "×1.3 daño si el arma equipada tiene ≤8 cartas o salud ≤50%."
+    },
+    {
+      "id": "joker_reflejo_acero",
+      "name": "Reflejo de Acero",
+      "code": "J-06",
+      "ruleType": "POST_PARRY_COUNTER",
+      "flatBonus": 6,
+      "multiplier": 1.35,
+      "threshold": 0,
+      "defaultEquipped": false,
+      "description": "Tras un Parry exitoso, tu siguiente disparo gana +6 daño y ×1.35."
+    }
+  ]
+}

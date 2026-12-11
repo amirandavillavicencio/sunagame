@@ -1,0 +1,8 @@
+{
+  "name": "Suna Detective",
+  "description": "Sistema de combate táctico por turnos en primera persona de terror psicológico con estética pixel art de 32 bits, munición mediante naipes franceses, jokers y parry temporal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

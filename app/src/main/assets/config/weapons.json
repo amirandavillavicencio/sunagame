@@ -1,0 +1,28 @@
+{
+  "weapons": [
+    {
+      "id": "PISTOL",
+      "name": "Pistola 9mm",
+      "shortName": "PISTOLA",
+      "baseDamage": 8,
+      "handSize": 6,
+      "initialAmmoCount": 24,
+      "recoilIntensity": 1.0,
+      "soundProfile": "PISTOL",
+      "caliberTag": "9x19MM",
+      "description": "Arma reglamentaria. Daño constante y control rápido."
+    },
+    {
+      "id": "SHOTGUN",
+      "name": "Escopeta M870",
+      "shortName": "ESCOPETA",
+      "baseDamage": 15,
+      "handSize": 4,
+      "initialAmmoCount": 16,
+      "recoilIntensity": 1.8,
+      "soundProfile": "SHOTGUN",
+      "caliberTag": "12 GAUGE",
+      "description": "Impacto devastador a corta distancia con retroceso pesado."
+    }
+  ]
+}

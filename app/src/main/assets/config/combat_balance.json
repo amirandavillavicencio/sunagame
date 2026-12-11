@@ -1,0 +1,11 @@
+{
+  "playerMaxHp": 100,
+  "encounterRecoveryHp": 0,
+  "maxEquippedJokers": 3,
+  "parryCardCost": 1,
+  "emergencyMeleeDamage": 6,
+  "shotAnimationMs": 420,
+  "enemyHitReactionMs": 440,
+  "enemyAttackImpactMs": 460,
+  "parryResolutionMs": 540
+}

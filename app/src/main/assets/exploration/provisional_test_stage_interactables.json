@@ -1,0 +1,121 @@
+{
+  "sceneId": "provisional_test_stage",
+  "interactables": [
+    {
+      "id": "door_west_corridor",
+      "type": "DOOR",
+      "label": "Puerta Sector Central",
+      "x": 8.15,
+      "y": 8.0,
+      "width": 0.7,
+      "height": 2.0,
+      "interactionRadius": 1.35,
+      "startsOpen": false,
+      "blocksWhenClosed": true
+    },
+    {
+      "id": "door_east_wing",
+      "type": "DOOR",
+      "label": "Puerta Ala Este",
+      "x": 17.15,
+      "y": 3.0,
+      "width": 0.7,
+      "height": 2.0,
+      "interactionRadius": 1.35,
+      "startsOpen": false,
+      "blocksWhenClosed": true
+    },
+    {
+      "id": "ammo_pistol_west_01",
+      "type": "AMMO_BOX",
+      "label": "Caja 9mm (Pistola)",
+      "x": 2.0,
+      "y": 6.4,
+      "width": 0.85,
+      "height": 0.7,
+      "interactionRadius": 1.25,
+      "weaponId": "PISTOL",
+      "ammoCount": 4
+    },
+    {
+      "id": "ammo_shotgun_center_01",
+      "type": "AMMO_BOX",
+      "label": "Caja 12G (Escopeta)",
+      "x": 10.0,
+      "y": 11.4,
+      "width": 0.9,
+      "height": 0.7,
+      "interactionRadius": 1.25,
+      "weaponId": "SHOTGUN",
+      "ammoCount": 3
+    },
+    {
+      "id": "joker_box_alcove_01",
+      "type": "JOKER_BOX",
+      "label": "Caja Especial de Joker",
+      "x": 14.2,
+      "y": 2.0,
+      "width": 0.95,
+      "height": 0.85,
+      "interactionRadius": 1.3
+    },
+    {
+      "id": "joker_box_east_02",
+      "type": "JOKER_BOX",
+      "label": "Caja Especial de Joker",
+      "x": 22.8,
+      "y": 8.6,
+      "width": 0.95,
+      "height": 0.85,
+      "interactionRadius": 1.3
+    },
+    {
+      "id": "med_bandage_west_01",
+      "type": "MEDICAL_SUPPLY",
+      "label": "Vendaje Estéril",
+      "x": 6.2,
+      "y": 11.8,
+      "width": 0.75,
+      "height": 0.7,
+      "interactionRadius": 1.25,
+      "healingItemType": "BANDAGE",
+      "quantity": 1
+    },
+    {
+      "id": "med_painkillers_center_01",
+      "type": "MEDICAL_SUPPLY",
+      "label": "Analgésicos",
+      "x": 14.8,
+      "y": 15.1,
+      "width": 0.75,
+      "height": 0.7,
+      "interactionRadius": 1.25,
+      "healingItemType": "PAINKILLERS",
+      "quantity": 1
+    },
+    {
+      "id": "med_medkit_east_01",
+      "type": "MEDICAL_SUPPLY",
+      "label": "Botiquín de Emergencia",
+      "x": 22.6,
+      "y": 14.8,
+      "width": 0.85,
+      "height": 0.75,
+      "interactionRadius": 1.3,
+      "healingItemType": "MEDKIT",
+      "quantity": 1
+    },
+    {
+      "id": "weapon_shotgun_case_01",
+      "type": "WEAPON_PICKUP",
+      "label": "Maletín Escopeta M870",
+      "x": 19.6,
+      "y": 7.6,
+      "width": 1.15,
+      "height": 0.75,
+      "interactionRadius": 1.35,
+      "weaponId": "SHOTGUN",
+      "ammoCount": 3
+    }
+  ]
+}
