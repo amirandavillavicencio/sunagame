@@ -17,6 +17,8 @@ internal object SunaExplorationFrames {
     const val ORIGIN_Y = 124
     const val PIXELS_PER_TILE = 96f
 
+    enum class Atlas { LATERAL, DIRECTIONS, PIVOTS }
+
     data class Frame(
         val sourceX: Int,
         val sourceY: Int,
@@ -24,7 +26,7 @@ internal object SunaExplorationFrames {
         val lampX: Float,
         val lampY: Float,
         val groundY: Float,
-        val nativeLateral: Boolean,
+        val atlas: Atlas,
         val mirrored: Boolean
     )
 
@@ -79,17 +81,11 @@ internal object SunaExplorationFrames {
     fun frame(animation: CharacterAnimationState, facing: Direction8): Frame {
         val index = animation.frameIndex
         if (animation.mode == MovementAnimMode.TURN) {
-            if (isLateral(animation.previousDirection) && isLateral(facing)) {
-                return when (index) {
-                    1 -> pose(13, animation.previousDirection)
-                    2 -> pose(15, facing)
-                    3 -> pose(0, facing)
-                    else -> pose(0, animation.previousDirection)
-                }
-            }
+            if (index <= 0) return pose(0, animation.previousDirection)
+            if (index >= turnProgress.lastIndex) return pose(0, facing)
             val angle = beamAngle(animation, facing)
             val direction = Direction8.fromVector(cos(angle), sin(angle)) ?: facing
-            return pose(if (index in 1..2 && !isLateral(direction)) index + 13 else 0, direction)
+            return pivotFrame(direction, settling = index == 2)
         }
         val cell = when (animation.mode) {
             MovementAnimMode.IDLE -> idle[index.coerceIn(idle.indices)]
@@ -117,6 +113,43 @@ internal object SunaExplorationFrames {
         return origin + delta * turnProgress[animation.frameIndex.coerceIn(turnProgress.indices)]
     }
 
+    private data class PivotPose(
+        val sourceX: Int,
+        val sourceY: Int,
+        val size: Int,
+        val lampX: Float,
+        val lampY: Float
+    )
+
+    private val northPivot =
+        PivotPose(0, 0, 491, 97.76f, 51.81f) to PivotPose(0, 640, 489, 100.78f, 53.01f)
+
+    private val southPivot =
+        PivotPose(640, 0, 531, 84.97f, 51.53f) to PivotPose(640, 640, 537, 87.60f, 52.14f)
+
+    private val northEastPivot =
+        PivotPose(1280, 0, 530, 99.32f, 50.72f) to PivotPose(1280, 640, 526, 95.82f, 51.10f)
+
+    private val southEastPivot =
+        PivotPose(1920, 0, 537, 101.01f, 53.33f) to PivotPose(1920, 640, 533, 100.86f, 52.83f)
+
+    private fun pivotFrame(direction: Direction8, settling: Boolean): Frame {
+        if (isLateral(direction)) return pose(if (settling) 15 else 13, direction)
+        val pair = when (direction) {
+            Direction8.NORTH -> northPivot
+            Direction8.SOUTH -> southPivot
+            Direction8.NORTH_EAST, Direction8.NORTH_WEST -> northEastPivot
+            else -> southEastPivot
+        }
+        val pivot = if (settling) pair.second else pair.first
+        val mirrored = direction.unitX < 0f
+        return Frame(
+            pivot.sourceX, pivot.sourceY, pivot.size,
+            if (mirrored) CELL - pivot.lampX else pivot.lampX, pivot.lampY,
+            ORIGIN_Y.toFloat(), Atlas.PIVOTS, mirrored
+        )
+    }
+
     private fun isLateral(direction: Direction8): Boolean =
         direction == Direction8.EAST || direction == Direction8.WEST
 
@@ -126,7 +159,7 @@ internal object SunaExplorationFrames {
             val (x, y) = lateralSockets[index]
             return Frame(
                 index % 4 * LATERAL_CELL, index / 4 * LATERAL_CELL, LATERAL_CELL,
-                if (mirrored) CELL - x else x, y, ORIGIN_Y.toFloat(), nativeLateral = true, mirrored = mirrored
+                if (mirrored) CELL - x else x, y, ORIGIN_Y.toFloat(), atlas = Atlas.LATERAL, mirrored = mirrored
             )
         }
         val view = when (direction) {
@@ -139,7 +172,7 @@ internal object SunaExplorationFrames {
         return Frame(
             (view.column + index % 4) * DIRECTION_CELL,
             (view.row + index / 4) * DIRECTION_CELL,
-            view.size, if (mirrored) CELL - x else x, y, view.groundY, nativeLateral = false, mirrored = mirrored
+            view.size, if (mirrored) CELL - x else x, y, view.groundY, atlas = Atlas.DIRECTIONS, mirrored = mirrored
         )
     }
 }

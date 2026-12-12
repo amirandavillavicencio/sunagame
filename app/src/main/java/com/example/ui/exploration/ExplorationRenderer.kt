@@ -189,6 +189,7 @@ object ExplorationRenderer {
         state: ExplorationState,
         sunaAtlas: ImageBitmap,
         sunaLateralAtlas: ImageBitmap,
+        sunaPivotAtlas: ImageBitmap,
         unlockedDoorIds: Set<String> = emptySet(),
         solvedPuzzleIds: Set<String> = emptySet()
     ) {
@@ -448,7 +449,11 @@ object ExplorationRenderer {
                 pivot = Offset(spriteSize * 0.5f, spriteSize * 0.5f)
             ) {
                 drawImage(
-                    image = if (frame.nativeLateral) sunaLateralAtlas else sunaAtlas,
+                    image = when (frame.atlas) {
+                        SunaExplorationFrames.Atlas.LATERAL -> sunaLateralAtlas
+                        SunaExplorationFrames.Atlas.DIRECTIONS -> sunaAtlas
+                        SunaExplorationFrames.Atlas.PIVOTS -> sunaPivotAtlas
+                    },
                     srcOffset = IntOffset(frame.sourceX, frame.sourceY),
                     srcSize = IntSize(frame.sourceSize, frame.sourceSize),
                     dstOffset = IntOffset.Zero,

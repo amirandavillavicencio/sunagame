@@ -40,6 +40,8 @@ import com.example.investigation.model.InvestigationState
 import com.example.ui.exploration.ExplorationRenderer.renderExplorationWorld
 import com.example.ui.exploration.ExplorationViewport
 import com.example.ui.exploration.SunaRotoscopeSpriteBank
+import com.example.ui.exploration.SunaExplorationFrames
+import com.example.exploration.model.CharacterAnimationState
 import com.example.ui.theme.SunaDetectiveTheme
 import java.io.File
 import java.io.FileOutputStream
@@ -96,9 +98,26 @@ class SunaMotionComparisonCaptureTest {
     }
 
     @Test
+    fun pivotUsesRegisteredDirectionalPosesAndKeepsLateralEndpoints() {
+        val turn = CharacterAnimationState(
+            mode = MovementAnimMode.TURN,
+            direction = Direction8.WEST,
+            previousDirection = Direction8.EAST
+        )
+        val first = SunaExplorationFrames.frame(turn, Direction8.WEST)
+        val middle = SunaExplorationFrames.frame(turn.copy(frameIndex = 1), Direction8.WEST)
+        val last = SunaExplorationFrames.frame(turn.copy(frameIndex = 3), Direction8.WEST)
+        assertTrue(first.atlas == SunaExplorationFrames.Atlas.LATERAL && !first.mirrored)
+        assertTrue(middle.atlas == SunaExplorationFrames.Atlas.PIVOTS)
+        assertTrue(last.atlas == SunaExplorationFrames.Atlas.LATERAL && last.mirrored)
+    }
+
+    @Test
     @Config(qualifiers = "w960dp-h540dp-land-mdpi")
     fun captureNativeDirectionalSequence() {
-        val outputPath = System.getenv("SUNA_DIRECTION_CAPTURE") ?: return
+        val turnPath = System.getenv("SUNA_TURN_CAPTURE")
+        val outputPath = turnPath ?: System.getenv("SUNA_DIRECTION_CAPTURE") ?: return
+        val turnSequence = turnPath != null
         val out = File(outputPath).apply { mkdirs() }
         val app = ApplicationProvider.getApplicationContext<Application>()
         val world = ExplorationWorldLoader.loadWorldFromAssets(app.assets)
@@ -107,15 +126,16 @@ class SunaMotionComparisonCaptureTest {
             enemies = emptyList()
         )
         val engine = ExplorationEngine(scene)
-        assertTrue(engine.restorePosition(2.55f, 8.65f, Direction8.EAST, viewportAspectRatio = 16f / 9f))
+        assertTrue(engine.restorePosition(4.45f, 8.65f, Direction8.EAST, viewportAspectRatio = 16f / 9f))
         val state = mutableStateOf(engine.state)
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             SunaDetectiveTheme {
                 val atlas = ImageBitmap.imageResource(R.drawable.suna_exploration_directions)
                 val lateralAtlas = ImageBitmap.imageResource(R.drawable.suna_exploration_lateral)
+                val pivotAtlas = ImageBitmap.imageResource(R.drawable.suna_exploration_pivots)
                 ComposeCanvas(Modifier.fillMaxSize()) {
-                    renderExplorationWorld(state.value, atlas, lateralAtlas)
+                    renderExplorationWorld(state.value, atlas, lateralAtlas, pivotAtlas)
                 }
             }
         }
@@ -123,15 +143,25 @@ class SunaMotionComparisonCaptureTest {
 
         val track = File(out, "track.csv")
         track.bufferedWriter().use { positions ->
-            Direction8.entries.forEachIndexed { segment, direction ->
-                assertTrue(engine.restorePosition(4.45f, 8.65f, direction, viewportAspectRatio = 16f / 9f))
-                repeat(44) { frame ->
-                    val input = if (frame in 6..30) direction.unitVector else Vec2(0f, 0f)
+            val directions = if (turnSequence) {
+                listOf(Direction8.EAST, Direction8.NORTH_WEST, Direction8.SOUTH, Direction8.NORTH_EAST,
+                    Direction8.WEST, Direction8.SOUTH_EAST, Direction8.NORTH, Direction8.SOUTH_WEST)
+            } else {
+                Direction8.entries
+            }
+            val framesPerDirection = if (turnSequence) 24 else 44
+            directions.forEachIndexed { segment, direction ->
+                if (!turnSequence) {
+                    assertTrue(engine.restorePosition(4.45f, 8.65f, direction, viewportAspectRatio = 16f / 9f))
+                }
+                repeat(framesPerDirection) { frame ->
+                    val moving = if (turnSequence) segment != directions.lastIndex || frame < 14 else frame in 6..30
+                    val input = if (moving) direction.unitVector else Vec2(0f, 0f)
                     repeat(3) { engine.step(input.x, input.y, 1f / 60f, viewportAspectRatio = 16f / 9f) }
                     state.value = engine.state
                     composeRule.mainClock.advanceTimeBy(32L)
                     Shadows.shadowOf(composeRule.activity.mainLooper).idle()
-                    saveDecorViewFrame(File(out, "frame_%03d.png".format(segment * 44 + frame)))
+                    saveDecorViewFrame(File(out, "frame_%03d.png".format(segment * framesPerDirection + frame)))
                     val rendered = state.value
                     val footX = rendered.playerPosition.x - rendered.animation.frameTravel.x
                     val footY = rendered.playerPosition.y - rendered.animation.frameTravel.y
@@ -372,6 +402,7 @@ class SunaMotionComparisonCaptureTest {
     private fun LegacyExplorationCanvas(frame: LegacyFrameState) {
         val atlas = ImageBitmap.imageResource(R.drawable.suna_exploration_directions)
         val lateralAtlas = ImageBitmap.imageResource(R.drawable.suna_exploration_lateral)
+        val pivotAtlas = ImageBitmap.imageResource(R.drawable.suna_exploration_pivots)
         Box(modifier = Modifier.fillMaxSize()) {
             ComposeCanvas(modifier = Modifier.fillMaxSize()) {
                 // Render identical floor/walls/interactables/lighting but temporarily park the new sprite off-view
@@ -381,7 +412,10 @@ class SunaMotionComparisonCaptureTest {
                     isFlashlightOn = false,
                     flashlightIntensity = 0f
                 )
-                renderExplorationWorld(state = offscreenPlayerState, sunaAtlas = atlas, sunaLateralAtlas = lateralAtlas)
+                renderExplorationWorld(
+                    state = offscreenPlayerState, sunaAtlas = atlas,
+                    sunaLateralAtlas = lateralAtlas, sunaPivotAtlas = pivotAtlas
+                )
 
                 val pixelsPerTile = size.height / scene.cameraVisibleTilesY.coerceAtLeast(4f)
                 val sx = size.width * 0.5f + (frame.pos.x - frame.camera.x) * pixelsPerTile
